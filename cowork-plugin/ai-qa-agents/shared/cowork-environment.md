@@ -129,6 +129,12 @@ architect phase fetch new sources. Only spawn a subagent if the user explicitly 
   the API test repo root. Request folder access to the one(s) needed, then grep with
   `device_bash`.
 
+## 8. Confidentiality
+
+Real-mode reports contain internal ticket data. Keep them in `<workspace>/output/` (gitignored
+in the user's repo). Do not publish them as artifacts or post them anywhere unless the user
+asks.
+
 ## 9. Executing tests (`/qa-execute`)
 
 - **Browser:** use the preferred browser for this session (normally the built-in browser;
@@ -147,13 +153,8 @@ architect phase fetch new sources. Only spawn a subagent if the user explicitly 
   only.
 - **Run files** go to `<workspace>/output/<ID>-qa-run-R<N>.md`, written with `device_bash`.
 - **Jira writes, only at the final gate and only after explicit approval:**
-  `addOrEditJiraIssueComment` for the sign-off (markdown), `transitionJiraIssue` for the status
+  `addOrEditJiraIssueComment` for the sign-off (markdown; older connector versions name it
+  `addCommentToJiraIssue` — use whichever is listed), `transitionJiraIssue` for the status
   (load via ToolSearch; get the transition id from the issue's available transitions first).
   Post exactly the text the user approved. Draft bug/QE tickets are never created without a
   separate approval.
-
-## 8. Confidentiality
-
-Real-mode reports contain internal ticket data. Keep them in `<workspace>/output/` (gitignored
-in the user's repo). Do not publish them as artifacts or post them anywhere unless the user
-asks.

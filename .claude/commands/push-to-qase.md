@@ -17,7 +17,7 @@ separate from `/prep-testing` so that nothing reaches Qase without a person appr
   write nothing.
 - **Never invent cases.** Only push what is in the report file. If the report is missing or
   empty, stop and say so.
-- **`[OUT OF SCOPE]` items are never pushed.** They are suggestions for the engineer, not
+- **`[OUT OF SCOPE]` and "Needs dev testing" items are never pushed.** They are suggestions for the engineer, not
   test cases.
 - **`[ASSUMPTION]`-flagged cases:** list them separately and ask the user whether to
   include them before writing.
@@ -40,7 +40,7 @@ Parse `$ARGUMENTS`:
 Read `output/<TICKET-ID>-test-prep.md`. If it does not exist, tell the user to run
 `/prep-testing <TICKET-ID>` and review the output first, then stop.
 
-Parse the **Test Cases** section only. For each case extract: title, type
+Parse the **Test Cases** section only. For each case extract: ID (e.g. `12767-01`), priority (P1/P2), title, type
 (Positive/Negative/Boundary), objective, preconditions, postconditions, and the numbered
 steps (action + expected result). Ignore sections 1, 3, 4, and the out-of-scope list.
 
@@ -88,7 +88,7 @@ created (with their IDs), and do not retry blindly.
 Print a table: case title → Qase case ID → browse link
 (`{qase.baseUrl}/case/{CODE}-{id}` — infer the Qase web URL, or just show the ID if unsure).
 State how many were created, skipped, or failed. Remind the user that `[OUT OF SCOPE]` and
-unconfirmed `[ASSUMPTION]` cases were not pushed.
+unconfirmed `[ASSUMPTION]` cases and "Needs dev testing" items were not pushed.
 
 ## After this
 

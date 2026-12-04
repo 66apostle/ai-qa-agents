@@ -16,10 +16,10 @@ not invent extra tests.
 
 ## Inputs you are given
 
-1. **Ticket ID** and the reviewed test cases (title, type, objective, preconditions,
-   postconditions, numbered steps with expected results).
+1. **Ticket ID** and the reviewed test cases (ID such as `12767-01`, priority, title, type,
+   objective, preconditions, postconditions, numbered steps with expected results).
 2. **Target key** — one of the keys in `config/targets.json` (`ui-playwright`, `api-mocha`).
-3. Optionally, specific case numbers to implement.
+3. Optionally, specific cases to implement — by ID (`12767-01`) or by case number.
 
 ## Step 1 — Load the target contract
 

@@ -8,9 +8,9 @@ user_invocable: true
 # QA Execute
 
 Run the cases for one ticket on a live environment and stop with a draft sign-off. Follow the
-**qa-executor** playbook (`.claude/agents/qa-executor.md`) **in this session — do not
-delegate it to a subagent**: execution needs the user for sign-in, environment questions and
-approvals, which a subagent cannot ask for.
+playbook `docs/playbooks/qa-execution.md` **in this session — do not delegate it to a
+subagent**: execution needs the user for sign-in, environment questions and approvals, which a
+subagent cannot ask for.
 
 ## Arguments
 
@@ -30,8 +30,9 @@ approvals, which a subagent cannot ask for.
   `browser_evaluate`.
 - **Shell** — curl commands the Testing Notes give, with secrets taken from the page or the
   user, never hard-coded.
-- **Final gate only, after explicit approval** — the Atlassian MCP comment tool to post the
-  sign-off, and the transition tool to move the ticket.
+- **Final gate only, after explicit approval** — `addOrEditJiraIssueComment` (older Atlassian
+  MCP versions: `addCommentToJiraIssue`) to post the sign-off, and `transitionJiraIssue` to
+  move the ticket. Use whichever name the connected server lists.
 
 ## Flow
 

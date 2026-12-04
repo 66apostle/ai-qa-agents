@@ -10,7 +10,7 @@ Run one ticket's cases on a live environment and stop with a draft sign-off.
 
 1. Read `../../shared/cowork-environment.md` (relative to this skill's base directory),
    especially §9.
-2. Read `../../shared/agents/qa-executor.md` and follow it in this conversation. Do not spawn
+2. Read `../../shared/playbooks/qa-execution.md` and follow it in this conversation. Do not spawn
    a subagent: execution needs the user for sign-in, environment questions and approvals.
 
 ## Arguments

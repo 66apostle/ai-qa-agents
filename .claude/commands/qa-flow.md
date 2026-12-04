@@ -1,7 +1,7 @@
 ---
 name: qa-flow
 description: End-to-end QA pipeline for one ticket — gather requirements, design test cases, push to Qase after review, then implement automated tests in the target repo. Two human review gates; nothing is committed automatically.
-argument-hint: <TICKET-ID> [--target=ui-playwright|api-mocha] [--mode=demo|real] [--positive] [--from=prep|implement|review] [--cases=1,3]
+argument-hint: <TICKET-ID> [--target=ui-playwright|api-mocha] [--mode=demo|real] [--positive] [--from=prep|implement|review] [--cases=12767-01,12767-03]
 user_invocable: true
 ---
 
@@ -47,7 +47,8 @@ Parse `$ARGUMENTS`:
   `implement` skips Phases 1–2 and reads the existing reviewed report from
   `output/<TICKET-ID>-test-prep.md` — use this after Gate 1. `review` runs Phase 3.5 only,
   against whatever is already in the target repo's working tree.
-- **`--cases=1,3`** — implement only these case numbers in Phase 3.
+- **`--cases=…`** — implement only these cases in Phase 3. Use case IDs (`12767-01,12767-03`),
+  the same form `/qa-execute` takes; plain case numbers (`1,3`) still work.
 
 ### Inferring the target
 
@@ -133,8 +134,8 @@ Runs only with `--from=implement` (or an explicit instruction to continue past G
 
 1. Read `output/<TICKET-ID>-test-prep.md`. If it does not exist, tell the user to run
    `/qa-flow <TICKET-ID>` first, and stop.
-2. Extract the **Test Cases** section only. Ignore the corpus, the gap list, and the
-   `[OUT OF SCOPE]` block — out-of-scope items are never automated.
+2. Extract the **Test Cases** section only. Ignore the corpus, the gap list, the
+   `[OUT OF SCOPE]` block and the "Needs dev testing" list — neither is ever automated by QA.
 3. If any case carries an unresolved `[ASSUMPTION]`, list those cases and ask whether to
    include them before delegating.
 4. Resolve the target from `--target` or inference, and confirm the entry exists in

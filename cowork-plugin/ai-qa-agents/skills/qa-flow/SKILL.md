@@ -1,7 +1,7 @@
 ---
 name: qa-flow
 description: Runs the end-to-end QA pipeline for one ticket — gathers requirements from Jira/Confluence, designs regression-ready test cases, stops for human review, then implements and reviews automated tests in the Playwright or Mocha repo. Use for "/qa-flow TS-1234", "prep tests for ticket X", "implement tests for TS-1234", "run the QA pipeline".
-argument-hint: TICKET-ID [--target=ui-playwright|api-mocha] [--mode=demo|real] [--positive] [--from=prep|implement|review] [--cases=1,3]
+argument-hint: TICKET-ID [--target=ui-playwright|api-mocha] [--mode=demo|real] [--positive] [--from=prep|implement|review] [--cases=12767-01,12767-03]
 ---
 
 # QA Flow — full pipeline coordinator
@@ -33,10 +33,11 @@ Never commit, push, or open a pull request. Never write to Jira, Confluence, or 
 - `--positive` — fast mode: Happy Path case only.
 - `--from=prep|implement|review` — `prep` (default) runs Phases 1–2 and stops at Gate 1.
   `implement` runs Phase 3 + 3.5 from the saved report. `review` runs Phase 3.5 only.
-- `--cases=1,3` — implement only these case numbers.
+- `--cases=…` — implement only these cases: case IDs (`12767-01,12767-03`), as `/qa-execute`
+  takes them; plain case numbers (`1,3`) still work.
 
 Plain-language requests map onto these ("implement case 1 and 3 for TS-1234 in the UI repo"
-= `--from=implement --target=ui-playwright --cases=1,3`).
+= `--from=implement --target=ui-playwright --cases=<ID>-01,<ID>-03`).
 
 ## Phase 1 — Gather requirements  (skip if `--from=implement|review`)
 
@@ -83,7 +84,8 @@ re-read it from disk in later phases.
 
 1. Read `<workspace>/output/<ID>-test-prep.md`. Missing → tell the user to run
    `/qa-flow <ID>` first, and stop. If several versions exist, use the highest `.vN` and say so.
-2. Extract the **Test Cases** section only. Ignore the corpus, gaps, and `[OUT OF SCOPE]`.
+2. Extract the **Test Cases** section only. Ignore the corpus, gaps, `[OUT OF SCOPE]` and
+   "Needs dev testing" — neither is ever automated by QA.
 3. If any case carries an unresolved `[ASSUMPTION]`, list those cases and ask whether to
    include them.
 4. Resolve the target and connect its repo folder (environment §6).

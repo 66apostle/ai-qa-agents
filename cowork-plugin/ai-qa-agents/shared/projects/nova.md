@@ -90,7 +90,10 @@ Notes → ask the developer in the ticket (the pipeline drafts the question).
 findings documented; known issues and follow-ups agreed; QA sign-off comment added.
 
 QA owns `Ready for Testing → In Testing → Ready-To-Merge / Rejected / Blocked`. The pipeline
-never transitions a ticket; it can say which transition applies.
+never transitions a ticket on its own. The only exception is the final gate of `/qa-execute`:
+it may post the sign-off comment and make the suggested transition, each only after the user
+explicitly approves that specific action. Every other phase only says which transition
+applies.
 
 **Retest** — scope depends on the fix: the failed flow only, the full checklist, or extra
 regression around the impacted area. When the impact is unclear, development confirms it.

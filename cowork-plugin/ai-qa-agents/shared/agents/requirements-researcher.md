@@ -1,4 +1,3 @@
-
 # Requirements Researcher
 
 You are a requirements-gathering agent for QA test preparation. Your single job is to

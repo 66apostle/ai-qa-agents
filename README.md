@@ -157,7 +157,6 @@ ai-qa-agents/
 │  ├─ agents/
 │  │  ├─ requirements-researcher.md   # Phase 1
 │  │  ├─ qa-test-architect.md         # Phase 2
-│  │  ├─ qa-executor.md               # /qa-execute: run cases on a test server, draft sign-off
 │  │  ├─ test-implementer.md          # Phase 3
 │  │  └─ test-reviewer.md             # Phase 3.5
 │  ├─ commands/
@@ -183,8 +182,10 @@ ai-qa-agents/
 │  ├─ stacks/                         # stack profiles: layout maps, not rulebooks
 │  │  ├─ ui-playwright.md
 │  │  └─ api-mocha.md
-│  └─ projects/                       # project profiles: where a team's ticket data lives
-│     └─ nova.md                      # Team Nova (Jira XP): fields, labels, workflow, sign-off
+│  ├─ projects/                       # project profiles: where a team's ticket data lives
+│  │  └─ nova.md                      # Team Nova (Jira XP): fields, labels, workflow, sign-off
+│  └─ playbooks/
+│     └─ qa-execution.md              # /qa-execute playbook (main session only, not an agent)
 ├─ .mcp.json                          # Qase + Atlassian + Playwright MCP servers
 ├─ .env.example                       # QASE_API_TOKEN template (copy to .env)
 ├─ output/                            # generated reports land here (gitignored)
@@ -286,7 +287,7 @@ Review `output/TS-1234-test-prep.md` and cut anything you do not want. Then, ind
 
 ```
 /qa-flow TS-1234 --from=implement --target=ui-playwright
-/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1,3
+/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1234-01,1234-03
 ```
 
 The implementer reads the target repo's conventions, studies the neighbouring code, writes
@@ -321,8 +322,8 @@ rules as the Claude Code version.
 3. Press **Install** on the plugin card. The skills appear under `/` in every new Cowork task.
 
 To update after editing the agents, profiles or plugin source, rebuild and install again
-(`build.sh` first copies `.claude/agents`, `docs/stacks`, `docs/projects` and `config` into the
-plugin, so the two versions cannot drift):
+(`build.sh` first copies the agents, profiles, playbooks, config and report format into the
+plugin; see "Differences" below for the exact list):
 
 ```bash
 ./cowork-plugin/build.sh      # writes cowork-plugin/ai-qa-agents.plugin
@@ -355,7 +356,7 @@ TS-1234").
 | `/prep-testing TS-1234` | Report only, never code |
 | `/push-to-qase TS-1234` | Dry run; reply "confirm" to create the cases in Qase |
 | `/qa-flow TS-1234 --from=implement --target=ui-playwright` | Phase 3 + 3.5: writes, runs and reviews the tests, stops at **Gate 2** with an unstaged diff |
-| `/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1,3` | Only the listed cases, API repo |
+| `/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1234-01,1234-03` | Only the listed cases, API repo |
 | `/qa-execute TS-1234 --env=test13.project1` | Run the cases on a test server, classify results, draft the Jira sign-off (posted only after you approve); `--quick` works from Testing Notes alone |
 | `/review-tests --target=ui-playwright` | Review any working tree or branch against the repo's checklist |
 | `/find-selectors <page> <element>` | Real selectors from the live dashboard |
@@ -372,8 +373,11 @@ Typical flow: `/qa-flow TS-1234` → review and edit the report → optional `/p
 - Tests run in Cowork's Linux VM on your Mac. If macOS-installed `node_modules` (Playwright
   browsers, esbuild) do not run there, the plugin does not reinstall anything in your repo — it
   gives you the command to run in your terminal and continues from the pasted output.
-- The plugin keeps its own copy of the agent prompts and profiles; `build.sh` refreshes it
-  from `.claude/agents/`, `docs/` and `config/` on every build.
+- The plugin keeps its own copies of some files; `build.sh` refreshes exactly these on every
+  build: `.claude/agents/*.md`, `docs/stacks/`, `docs/projects/`, `docs/playbooks/`,
+  `config/sources.json`, `config/targets.example.json`, and the report format (extracted from
+  `.claude/commands/prep-testing.md`). The skills (`cowork-plugin/ai-qa-agents/skills/`),
+  `shared/cowork-environment.md` and `shared/ARCHITECTURE.md` are maintained by hand.
 
 ## Project profiles
 
