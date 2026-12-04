@@ -121,6 +121,7 @@ Then choose:
   /push-to-qase <TICKET-ID>                     dry-run the Qase push
   /push-to-qase <TICKET-ID> --confirm           write the cases to Qase
   /qa-flow <TICKET-ID> --from=implement --target=<key>   implement the tests
+  /qa-execute <TICKET-ID> --env=testN.projectN            run the cases on a test server
 ```
 
 Phase 3 runs only when the user explicitly comes back. Pushing to Qase is optional and

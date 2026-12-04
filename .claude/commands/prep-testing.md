@@ -138,6 +138,8 @@ After review, either:
 - `/push-to-qase <TICKET-ID> --confirm` — write the accepted cases to Qase, or
 - `/qa-flow <TICKET-ID> --from=implement --target=ui-playwright|api-mocha` — implement the
   automated tests from this same report.
+- `/qa-execute <TICKET-ID> --env=testN.projectN` — run the cases on a test server and draft
+  the QA sign-off.
 
 ## Rules
 

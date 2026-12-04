@@ -157,11 +157,13 @@ ai-qa-agents/
 │  ├─ agents/
 │  │  ├─ requirements-researcher.md   # Phase 1
 │  │  ├─ qa-test-architect.md         # Phase 2
+│  │  ├─ qa-executor.md               # /qa-execute: run cases on a test server, draft sign-off
 │  │  ├─ test-implementer.md          # Phase 3
 │  │  └─ test-reviewer.md             # Phase 3.5
 │  ├─ commands/
 │  │  ├─ qa-flow.md                   # full pipeline coordinator (all phases)
 │  │  ├─ prep-testing.md              # Phases 1–2 only (docs, no code)
+│  │  ├─ qa-execute.md                # run the cases on a test env → draft QA sign-off
 │  │  ├─ push-to-qase.md              # reviewed cases → Qase (dry-run by default)
 │  │  ├─ review-tests.md              # Phase 3.5, or standalone on any branch
 │  │  ├─ find-selectors.md            # live-browser selector discovery
@@ -354,6 +356,7 @@ TS-1234").
 | `/push-to-qase TS-1234` | Dry run; reply "confirm" to create the cases in Qase |
 | `/qa-flow TS-1234 --from=implement --target=ui-playwright` | Phase 3 + 3.5: writes, runs and reviews the tests, stops at **Gate 2** with an unstaged diff |
 | `/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1,3` | Only the listed cases, API repo |
+| `/qa-execute TS-1234 --env=test13.project1` | Run the cases on a test server, classify results, draft the Jira sign-off (posted only after you approve); `--quick` works from Testing Notes alone |
 | `/review-tests --target=ui-playwright` | Review any working tree or branch against the repo's checklist |
 | `/find-selectors <page> <element>` | Real selectors from the live dashboard |
 | `/find-endpoint campaigns/{id}/snapshot` | Route, method and params from the XP / MXA source |

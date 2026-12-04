@@ -19,6 +19,7 @@ See the "Using it in Claude Cowork" section of the project README for full usage
 | `/qa-flow <ID>` | Full pipeline. Stops at Gate 1 after the report; `--from=implement --target=…` writes + runs tests, then reviews them, and stops at Gate 2. |
 | `/prep-testing <ID>` | Report only (Phases 1–2). |
 | `/push-to-qase <ID>` | Reviewed cases → Qase. Dry run unless you confirm. |
+| `/qa-execute <ID> --env=test13.project1` | Runs the cases on a test server, classifies results, drafts the Jira sign-off (posts only after you approve). `--quick` works from Testing Notes alone. |
 | `/review-tests` | Reviews test code against the repo's own checklist. |
 | `/find-selectors <url> <element>` | Real selectors from the live page, as page-object properties. |
 | `/find-endpoint <pattern>` | Endpoint method/URL/params from the XP/MXA source. |

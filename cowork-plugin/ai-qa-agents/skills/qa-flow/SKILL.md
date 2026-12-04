@@ -73,6 +73,7 @@ Then choose:
   /push-to-qase <ID>                      dry-run the Qase push
   /push-to-qase <ID> --confirm            write the cases to Qase
   /qa-flow <ID> --from=implement --target=<key>   implement the tests
+  /qa-execute <ID> --env=testN.projectN          run the cases on a test server
 ```
 
 Do not continue until the user comes back. The user may edit the report first; always

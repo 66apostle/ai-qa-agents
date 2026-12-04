@@ -78,8 +78,9 @@ nothing to implement in Phase 3; say so at Gate 1.
 If no Atlassian tools exist in the session, use `SearchMcpRegistry` + `SuggestConnectors` for
 Atlassian and stop until it is connected.
 
-The Atlassian connector is **read-only for this pipeline.** Never comment on, transition or
-edit a ticket, and never create a Confluence page.
+The Atlassian connector is **read-only for this pipeline**, with one exception: at the end
+of `/qa-execute`, after the user explicitly approves, post the sign-off comment and make the
+approved transition (§9). Never edit a ticket's fields and never create a Confluence page.
 
 ## 4. Qase
 
@@ -127,6 +128,29 @@ architect phase fetch new sources. Only spawn a subagent if the user explicitly 
 - `/find-endpoint`: the app repos (`xp-web-application`, `maxautomation-xp`) are siblings of
   the API test repo root. Request folder access to the one(s) needed, then grep with
   `device_bash`.
+
+## 9. Executing tests (`/qa-execute`)
+
+- **Browser:** use the preferred browser for this session (normally the built-in browser;
+  Claude in Chrome when the user asks for it, or is already signed in to the dashboard
+  there). Load its skill before the first browser step. The person signs in to the dashboard;
+  if a login page appears, ask them, or use the browser's sign-in request tool — never type
+  credentials.
+- **API calls:** run them from inside the signed-in dashboard tab with the browser's
+  JavaScript tool (`fetch(xp.restUrl + …, {headers: {Authorization: 'Bearer ' + xp.accessToken}})`).
+  The token stays in the page; never return it in tool output. Return only status codes and
+  the fields you need.
+- **curl** from `device_bash` only when the Testing Notes give a curl command and the test
+  server is reachable from there; secrets come from the user, never hard-coded, and are
+  redacted in the run file.
+- **Read-only data checks:** the ClickHouse connector (`run_select_query`) if present. SELECT
+  only.
+- **Run files** go to `<workspace>/output/<ID>-qa-run-R<N>.md`, written with `device_bash`.
+- **Jira writes, only at the final gate and only after explicit approval:**
+  `addOrEditJiraIssueComment` for the sign-off (markdown), `transitionJiraIssue` for the status
+  (load via ToolSearch; get the transition id from the issue's available transitions first).
+  Post exactly the text the user approved. Draft bug/QE tickets are never created without a
+  separate approval.
 
 ## 8. Confidentiality
 
