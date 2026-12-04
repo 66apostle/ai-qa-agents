@@ -1,14 +1,19 @@
 # ai-qa-agents (Cowork plugin)
 
-Cowork version of https://github.com/66apostle/ai-qa-agents: a ticket goes in, and you get a
-requirements corpus, regression-ready test cases, gap questions, then (after your review)
-automated tests in your test repo.
+**Version:** 0.3.1
+
+Cowork version of https://github.com/66apostle/ai-qa-agents. A ticket goes in; you get a
+requirements corpus, regression-ready test cases and gap questions, then — after your review —
+a test run on a test server with a drafted QA sign-off, cases in Qase, and automated tests in
+your test repo. Tuned for **Team Nova** (Jira project XP) through a project profile.
 
 ## Install
 
 1. In the Claude desktop app, start a Cowork task.
 2. Drag `ai-qa-agents.plugin` (one folder up) into the chat and press **Install**.
-3. After editing this source, run `../build.sh` and install the new file.
+3. After editing the project's agents, profiles or this source, run `../build.sh` and install
+   the new file. Bump `version` in `.claude-plugin/plugin.json` first; `build.sh` writes it
+   into both READMEs.
 
 See the "Using it in Claude Cowork" section of the project README for full usage.
 
@@ -18,8 +23,8 @@ See the "Using it in Claude Cowork" section of the project README for full usage
 |---|---|
 | `/qa-flow <ID>` | Full pipeline. Stops at Gate 1 after the report; `--from=implement --target=…` writes + runs tests, then reviews them, and stops at Gate 2. |
 | `/prep-testing <ID>` | Report only (Phases 1–2). |
-| `/push-to-qase <ID>` | Reviewed cases → Qase. Dry run unless you confirm. |
-| `/qa-execute <ID> --env=test13.project1` | Runs the cases on a test server, classifies results, drafts the Jira sign-off (posts only after you approve). `--quick` works from Testing Notes alone. |
+| `/qa-execute <ID> --env=test13.project1` | Runs the cases on a test server, classifies results, drafts the Jira sign-off (posts only after you approve). `--quick` works from Testing Notes alone; `--round=2` retests. |
+| `/push-to-qase <ID>` | Reviewed cases → Qase (`XP-… - Verify …`, P1/P2 → priority). Dry run unless you confirm. |
 | `/review-tests` | Reviews test code against the repo's own checklist. |
 | `/find-selectors <url> <element>` | Real selectors from the live page, as page-object properties. |
 | `/find-endpoint <pattern>` | Endpoint method/URL/params from the XP/MXA source. |
@@ -28,15 +33,32 @@ Try `/qa-flow DEMO-123` for a synthetic demo that needs no connectors.
 
 ## What it needs
 
-- **Your ai-qa-agents folder** (`~/Документы/ai-qa-agents`) connected. Reports are saved to
-  its `output/` folder; `config/sources.json` and `config/targets.json` are read from it.
-- **Atlassian connector** for real tickets (read-only use).
-- **Qase connector** for `/push-to-qase`.
+- **Your ai-qa-agents folder** (`~/Документы/ai-qa-agents`) connected. Reports and test-run
+  files are saved to its `output/` folder; `config/sources.json`, `config/targets.json` and
+  `docs/projects/` are read from it.
+- **Atlassian connector** — Jira, Confluence and Bitbucket (PR and diff), read-only except
+  the approved sign-off at the end of `/qa-execute`.
+- **Qase connector** for `/push-to-qase` and existing-case lookups.
+- **A browser** (built-in or Claude in Chrome) for `/qa-execute` and `/find-selectors`; you
+  sign in to the dashboard yourself.
 - **Your test repo folders** connected when implementing or reviewing tests. Test runs happen
   in Cowork's Linux VM; if your macOS `node_modules` won't run there, the plugin gives you the
   command to run in your terminal instead.
 
 ## Guarantees
 
-Nothing is written to Jira or Confluence. Qase is written only after you confirm. Code is
-never committed or pushed: you get an unstaged diff.
+- Jira: nothing is written except, at the end of `/qa-execute`, the sign-off comment and the
+  status transition — each only after you explicitly approve it. Confluence is never written.
+- Qase is written only after you confirm.
+- Code is never committed or pushed: you get an unstaged diff.
+- Tokens and request signatures are redacted from reports, comments and test files.
+
+## Changelog
+
+| Version | Date | Changes |
+|---|---|---|
+| 0.3.1 | 2026-12-04 | Code-review fixes: execution playbook moved out of `.claude/agents/` (never a subagent); Qase push reads case ID and priority; "Needs dev testing" in the report template and excluded from automation and Qase; `--cases` takes case IDs everywhere; safer `build.sh` (frontmatter handling, pruning stale copies, report format generated from `prep-testing.md`). |
+| 0.3.0 | 2026-12-04 | New `/qa-execute`: entry criteria, tool ladder (UI → API → read-only data), verified and classified results, cleanup, Nova-format sign-off draft, retest rounds. |
+| 0.2.0 | 2026-12-04 | Team Nova project profile: Requirements and Testing Notes fields, sibling QA sign-offs, Bitbucket PR diff, labels pick the target, case IDs and P1/P2, "Needs dev testing", classification of discrepancies, token redaction. `build.sh` syncs agents, profiles and config. |
+| 0.1.1 | 2026-11-27 | Removed angle brackets from skill descriptions (install validation). |
+| 0.1.0 | 2026-11-27 | First Cowork plugin: `/qa-flow`, `/prep-testing`, `/push-to-qase`, `/review-tests`, `/find-selectors`, `/find-endpoint`. |

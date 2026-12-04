@@ -306,9 +306,24 @@ colleague's branch — run the reviewer on its own:
 /review-tests TS-1234 --target=ui-playwright         # also checks coverage vs the cases
 ```
 
-That closes the loop **Jira → test docs → Qase → automated tests**.
+**Run the cases on a test server** — after Gate 1, independently of Qase and automation:
+
+```
+/qa-execute TS-1234 --env=test13.project1            # reviewed cases from the report
+/qa-execute TS-1234 --env=test13.project1 --quick    # checklist from Testing Notes alone
+/qa-execute TS-1234 --env=test13.project1 --round=2  # retest after a fix
+```
+
+It checks the QA entry criteria, runs the cases (dashboard UI first, then API calls from the
+signed-in page, then read-only data checks), verifies and classifies each unexpected result,
+cleans up, and stops with a drafted Jira sign-off. The comment is posted and the ticket moved
+only after you approve each one. The playbook is `docs/playbooks/qa-execution.md`.
+
+That closes the loop **Jira → test docs → test run → Qase → automated tests**.
 
 ## Using it in Claude Cowork (desktop app)
+
+**Plugin version:** 0.3.1 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
 
 The same pipeline is packaged as a **Cowork plugin** in `cowork-plugin/`, so you can run it
 from the Claude desktop app without Claude Code, a terminal, `.env` or `~/.netrc`. It uses the
@@ -329,7 +344,8 @@ plugin; see "Differences" below for the exact list):
 ./cowork-plugin/build.sh      # writes cowork-plugin/ai-qa-agents.plugin
 ```
 
-Bump `version` in `cowork-plugin/ai-qa-agents/.claude-plugin/plugin.json` when you do.
+Bump `version` in `cowork-plugin/ai-qa-agents/.claude-plugin/plugin.json` first; `build.sh`
+writes it into this README and the plugin's README, and add a line to the plugin's changelog.
 
 ### What it needs
 
@@ -426,5 +442,8 @@ behavior the pipeline is designed to demonstrate.
 Working proof of concept, exercised end to end on both a synthetic ticket and a real one.
 See `docs/ARCHITECTURE.md` for design notes and `docs/stacks/` for the target profiles.
 
-Roadmap: regression-coverage analysis for changed areas; bug-report drafting from failed
-runs; a thin SDK/CLI wrapper once the prompt logic stabilises.
+Current: Claude Code commands plus the Cowork plugin **0.3.1**, with the Team Nova project
+profile and `/qa-execute` (bug tickets are drafted from failed runs, created only on approval).
+
+Roadmap: regression-coverage analysis for changed areas beyond the PR diff; profiles for other
+teams; a thin SDK/CLI wrapper once the prompt logic stabilises.

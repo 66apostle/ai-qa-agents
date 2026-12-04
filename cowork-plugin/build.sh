@@ -10,7 +10,8 @@
 #      "## Report format" section of .claude/commands/prep-testing.md -> shared/report-format.md
 #    Hand-maintained (not synced): skills/*/SKILL.md, shared/cowork-environment.md,
 #    shared/ARCHITECTURE.md, shared/demo/.
-# 2. Zip the plugin into cowork-plugin/ai-qa-agents.plugin
+# 2. Write the plugin.json version into both READMEs (fails if a marker is missing).
+# 3. Zip the plugin into cowork-plugin/ai-qa-agents.plugin
 #
 # Usage: ./cowork-plugin/build.sh   (then install the .plugin file in Cowork)
 set -euo pipefail
@@ -84,6 +85,25 @@ if fenced:
 open(os.path.join(shared, "report-format.md"), "w", encoding="utf-8").write("".join(section))
 print("  prep-testing.md report   -> shared/report-format.md")
 
+import json
+version = json.load(open(os.path.join(plugin, ".claude-plugin", "plugin.json")))["version"]
+stamps = [
+    (os.path.join(plugin, "README.md"), r"(\*\*Version:\*\* )\d+\.\d+\.\d+"),
+    (os.path.join(root, "README.md"), r"(\*\*Plugin version:\*\* )\d+\.\d+\.\d+"),
+    (os.path.join(root, "README.md"), r"(Cowork plugin \*\*)\d+\.\d+\.\d+(?=\*\*)"),
+]
+for path, pattern in stamps:
+    text = open(path, encoding="utf-8").read()
+    new_text, n = re.subn(pattern, lambda m: m.group(1) + version, text)
+    if n == 0:
+        fail(f"version marker {pattern!r} not found in {os.path.relpath(path, root)}")
+    if new_text != text:
+        open(path, "w", encoding="utf-8").write(new_text)
+plugin_readme = open(os.path.join(plugin, "README.md"), encoding="utf-8").read()
+if f"| {version} |" not in plugin_readme:
+    print(f"  warning: no changelog row for {version} in the plugin README")
+print(f"  README versions         -> {version}")
+
 out = os.path.join(root, "cowork-plugin", "ai-qa-agents.plugin")
 with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
     for base, dirs, files in os.walk(plugin):
@@ -93,7 +113,5 @@ with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
                 continue
             path = os.path.join(base, name)
             z.write(path, os.path.relpath(path, plugin))
-import json
-version = json.load(open(os.path.join(plugin, ".claude-plugin", "plugin.json")))["version"]
 print(f"Built cowork-plugin/ai-qa-agents.plugin (version {version})")
 PY
