@@ -1,8 +1,99 @@
 #!/usr/bin/env bash
-# Rebuild the installable Cowork plugin from the source folder.
-# Usage: ./cowork-plugin/build.sh   (then install cowork-plugin/ai-qa-agents.plugin in Cowork)
+# Rebuild the installable Cowork plugin from the project's own files.
+#
+# 1. Sync the plugin's shared copies from their sources in this repo (stale files removed):
+#      .claude/agents/*.md        -> shared/agents/     (Claude Code frontmatter stripped)
+#      docs/stacks/*.md           -> shared/stacks/
+#      docs/projects/*.md         -> shared/projects/
+#      docs/playbooks/*.md        -> shared/playbooks/
+#      config/sources.json, config/targets.example.json -> shared/config/
+#      "## Report format" section of .claude/commands/prep-testing.md -> shared/report-format.md
+#    Hand-maintained (not synced): skills/*/SKILL.md, shared/cowork-environment.md,
+#    shared/ARCHITECTURE.md, shared/demo/.
+# 2. Zip the plugin into cowork-plugin/ai-qa-agents.plugin
+#
+# Usage: ./cowork-plugin/build.sh   (then install the .plugin file in Cowork)
 set -euo pipefail
-cd "$(dirname "$0")/ai-qa-agents"
-rm -f ../ai-qa-agents.plugin
-zip -qr ../ai-qa-agents.plugin . -x "*.DS_Store"
-echo "Built cowork-plugin/ai-qa-agents.plugin"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+PLUGIN="$ROOT/cowork-plugin/ai-qa-agents"
+
+python3 - "$ROOT" "$PLUGIN" <<'PY'
+import glob, os, re, shutil, sys, zipfile
+
+root, plugin = sys.argv[1], sys.argv[2]
+shared = os.path.join(plugin, "shared")
+
+def fail(msg):
+    sys.exit(f"build.sh: {msg}")
+
+def strip_frontmatter(text, path):
+    # Remove only a leading YAML block: '---' on line 1 up to the next '---' line.
+    # Files without frontmatter are copied whole; later '---' rules in the body are kept.
+    if text.startswith("---\n"):
+        m = re.match(r"---\n.*?\n---\n", text, flags=re.S)
+        if not m:
+            fail(f"{path}: frontmatter opened but never closed")
+        text = text[m.end():].lstrip("\n")
+    if not text.strip():
+        fail(f"{path}: nothing left after stripping frontmatter")
+    return text
+
+def sync_dir(pattern, dest, transform=None):
+    sources = sorted(glob.glob(os.path.join(root, pattern)))
+    if not sources:
+        fail(f"no files match {pattern}")
+    if os.path.isdir(dest):
+        shutil.rmtree(dest)          # prune stale copies of renamed or deleted sources
+    os.makedirs(dest)
+    for src in sources:
+        text = open(src, encoding="utf-8").read()
+        if transform:
+            text = transform(text, src)
+        open(os.path.join(dest, os.path.basename(src)), "w", encoding="utf-8").write(text)
+    print(f"  {pattern:24} -> shared/{os.path.basename(dest)}/ ({len(sources)})")
+
+print("Syncing shared copies:")
+sync_dir(".claude/agents/*.md", os.path.join(shared, "agents"), strip_frontmatter)
+sync_dir("docs/stacks/*.md", os.path.join(shared, "stacks"))
+sync_dir("docs/projects/*.md", os.path.join(shared, "projects"))
+sync_dir("docs/playbooks/*.md", os.path.join(shared, "playbooks"))
+
+cfg = os.path.join(shared, "config")
+os.makedirs(cfg, exist_ok=True)
+for name in ("sources.json", "targets.example.json"):
+    shutil.copyfile(os.path.join(root, "config", name), os.path.join(cfg, name))
+print("  config/*.json            -> shared/config/")
+
+prep = open(os.path.join(root, ".claude/commands/prep-testing.md"), encoding="utf-8").read()
+# Take "## Report format" up to the next level-2 heading that is outside a code fence
+# (the template itself contains "## …" lines inside its fenced block).
+section, inside, fenced = [], False, False
+for line in prep.splitlines(keepends=True):
+    if line.startswith("```"):
+        fenced = not fenced
+    if not fenced and line.startswith("## "):
+        if inside:
+            break
+        inside = line.strip() == "## Report format"
+    if inside:
+        section.append(line)
+if not section:
+    fail("could not find '## Report format' in prep-testing.md")
+if fenced:
+    fail("unbalanced code fence in prep-testing.md")
+open(os.path.join(shared, "report-format.md"), "w", encoding="utf-8").write("".join(section))
+print("  prep-testing.md report   -> shared/report-format.md")
+
+out = os.path.join(root, "cowork-plugin", "ai-qa-agents.plugin")
+with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+    for base, dirs, files in os.walk(plugin):
+        dirs.sort()
+        for name in sorted(files):
+            if name == ".DS_Store":
+                continue
+            path = os.path.join(base, name)
+            z.write(path, os.path.relpath(path, plugin))
+import json
+version = json.load(open(os.path.join(plugin, ".claude-plugin", "plugin.json")))["version"]
+print(f"Built cowork-plugin/ai-qa-agents.plugin (version {version})")
+PY

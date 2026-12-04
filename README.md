@@ -162,6 +162,7 @@ ai-qa-agents/
 │  ├─ commands/
 │  │  ├─ qa-flow.md                   # full pipeline coordinator (all phases)
 │  │  ├─ prep-testing.md              # Phases 1–2 only (docs, no code)
+│  │  ├─ qa-execute.md                # run the cases on a test env → draft QA sign-off
 │  │  ├─ push-to-qase.md              # reviewed cases → Qase (dry-run by default)
 │  │  ├─ review-tests.md              # Phase 3.5, or standalone on any branch
 │  │  ├─ find-selectors.md            # live-browser selector discovery
@@ -178,9 +179,13 @@ ai-qa-agents/
 │  └─ targets.json                    # target repos for Phase 3 (gitignored: local paths)
 ├─ docs/
 │  ├─ ARCHITECTURE.md
-│  └─ stacks/                         # stack profiles: layout maps, not rulebooks
-│     ├─ ui-playwright.md
-│     └─ api-mocha.md
+│  ├─ stacks/                         # stack profiles: layout maps, not rulebooks
+│  │  ├─ ui-playwright.md
+│  │  └─ api-mocha.md
+│  ├─ projects/                       # project profiles: where a team's ticket data lives
+│  │  └─ nova.md                      # Team Nova (Jira XP): fields, labels, workflow, sign-off
+│  └─ playbooks/
+│     └─ qa-execution.md              # /qa-execute playbook (main session only, not an agent)
 ├─ .mcp.json                          # Qase + Atlassian + Playwright MCP servers
 ├─ .env.example                       # QASE_API_TOKEN template (copy to .env)
 ├─ output/                            # generated reports land here (gitignored)
@@ -282,7 +287,7 @@ Review `output/TS-1234-test-prep.md` and cut anything you do not want. Then, ind
 
 ```
 /qa-flow TS-1234 --from=implement --target=ui-playwright
-/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1,3
+/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1234-01,1234-03
 ```
 
 The implementer reads the target repo's conventions, studies the neighbouring code, writes
@@ -316,7 +321,9 @@ rules as the Claude Code version.
 2. Drag `cowork-plugin/ai-qa-agents.plugin` into the chat (or attach it).
 3. Press **Install** on the plugin card. The skills appear under `/` in every new Cowork task.
 
-To update after editing the source, rebuild and install again:
+To update after editing the agents, profiles or plugin source, rebuild and install again
+(`build.sh` first copies the agents, profiles, playbooks, config and report format into the
+plugin; see "Differences" below for the exact list):
 
 ```bash
 ./cowork-plugin/build.sh      # writes cowork-plugin/ai-qa-agents.plugin
@@ -349,7 +356,8 @@ TS-1234").
 | `/prep-testing TS-1234` | Report only, never code |
 | `/push-to-qase TS-1234` | Dry run; reply "confirm" to create the cases in Qase |
 | `/qa-flow TS-1234 --from=implement --target=ui-playwright` | Phase 3 + 3.5: writes, runs and reviews the tests, stops at **Gate 2** with an unstaged diff |
-| `/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1,3` | Only the listed cases, API repo |
+| `/qa-flow TS-1234 --from=implement --target=api-mocha --cases=1234-01,1234-03` | Only the listed cases, API repo |
+| `/qa-execute TS-1234 --env=test13.project1` | Run the cases on a test server, classify results, draft the Jira sign-off (posted only after you approve); `--quick` works from Testing Notes alone |
 | `/review-tests --target=ui-playwright` | Review any working tree or branch against the repo's checklist |
 | `/find-selectors <page> <element>` | Real selectors from the live dashboard |
 | `/find-endpoint campaigns/{id}/snapshot` | Route, method and params from the XP / MXA source |
@@ -365,8 +373,31 @@ Typical flow: `/qa-flow TS-1234` → review and edit the report → optional `/p
 - Tests run in Cowork's Linux VM on your Mac. If macOS-installed `node_modules` (Playwright
   browsers, esbuild) do not run there, the plugin does not reinstall anything in your repo — it
   gives you the command to run in your terminal and continues from the pasted output.
-- The plugin keeps its own copy of the agent prompts. After changing `.claude/agents/*.md`,
-  copy them into `cowork-plugin/ai-qa-agents/shared/agents/` and rebuild.
+- The plugin keeps its own copies of some files; `build.sh` refreshes exactly these on every
+  build: `.claude/agents/*.md`, `docs/stacks/`, `docs/projects/`, `docs/playbooks/`,
+  `config/sources.json`, `config/targets.example.json`, and the report format (extracted from
+  `.claude/commands/prep-testing.md`). The skills (`cowork-plugin/ai-qa-agents/skills/`),
+  `shared/cowork-environment.md` and `shared/ARCHITECTURE.md` are maintained by hand.
+
+## Project profiles
+
+Real-mode tickets are read through a **project profile** (`docs/projects/<project>.md`, chosen
+by `config/sources.json` → `real.projectProfile`). The default is **Team Nova** (Jira project
+XP, board 24):
+
+- **Requirements** (`customfield_11500`) are read as the acceptance criteria, and **Testing
+  Notes** (`customfield_11502`) as the developer's test plan — every Testing Notes test is
+  traced to a case, an out-of-scope item, or a "Needs dev testing" item.
+- The coordinator also reads sibling tickets' QA sign-offs, linked QE tickets, the Bitbucket
+  PR and its diff (to scope regression), and existing Qase cases.
+- Labels pick the target: `test-api` → `api-mocha`, `test-ui` → `ui-playwright`;
+  `test-unit` / `test-integration` / `no-automation` mean no QA automation.
+- Cases carry an ID (`12767-01`) and a priority (P1/P2); `/push-to-qase` titles them
+  `XP-12767 - Verify …` and maps P1/P2 to Qase priority.
+- Discrepancies are classified before they are reported: caused by the ticket, pre-existing
+  (compared with the "Before the fix" baseline), or needs developer input.
+
+For another team, copy `nova.md`, adjust it, and point `real.projectProfile` at it.
 
 ## Modes
 
