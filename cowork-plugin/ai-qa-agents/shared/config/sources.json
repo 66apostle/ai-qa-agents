@@ -9,7 +9,20 @@
     "jira": {
       "baseUrl": "https://xtremepush.atlassian.net",
       "productProject": "PRODUCT",
-      "skill": "jira"
+      "skill": "jira",
+      "project": "XP",
+      "board": 24,
+      "teamField": "customfield_11818",
+      "team": "Team Nova",
+      "fields": {
+        "requirements": "customfield_11500",
+        "testingNotes": "customfield_11502",
+        "securityConsiderations": "customfield_11501",
+        "performanceConsiderations": "customfield_12064",
+        "tester": "customfield_11814",
+        "development": "customfield_11200",
+        "storyPoints": "customfield_10102"
+      }
     },
     "confluence": {
       "baseUrl": "https://xtremepush.atlassian.net/wiki",
@@ -22,6 +35,12 @@
       "baseUrl": "https://app.qase.io",
       "note": "Writing to Qase happens only after human review, via the separate /push-to-qase step (dry-run by default, --confirm to write)."
     },
-    "description": "Pulls live context from Jira/Confluence via the xp-developer-experience skills (netrc auth). Never commit real credentials or exported real data to this repo."
+    "description": "Pulls live context from Jira/Confluence/Bitbucket (Atlassian MCP, read-only), following the project profile. Never commit real credentials or exported real data to this repo.",
+    "project": "nova",
+    "projectProfile": "docs/projects/nova.md",
+    "bitbucket": {
+      "workspace": "xtremepush",
+      "prLookup": "listBitbucketWorkspacePullRequests titleContains <TICKET-KEY>"
+    }
   }
 }

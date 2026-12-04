@@ -58,6 +58,13 @@ for uniformity with the Qase step; the bundled skills are a self-contained fallb
 3. Fetch the RFC and any linked docs with `mcp__atlassian__getConfluencePage` /
    `searchConfluenceUsingCql` (RFC space and PRODUCT project come from
    `config/sources.json` → `real`).
+4. **Follow the project profile** named in `config/sources.json` → `real.projectProfile`
+   (Nova: `docs/projects/nova.md`), section "Gathering checklist". In short: fetch the ticket
+   with `view: "evidence"` so Requirements, Testing Notes and Security/Performance
+   Considerations come back; read sibling tickets' QA sign-offs; read linked QE tickets and
+   Confluence pages; find the PR in Bitbucket (`discover` → `listBitbucketWorkspacePullRequests`,
+   `titleContains: <TICKET-ID>`) and read its diff; look up existing Qase cases. Pass all of it
+   — plus the profile itself — to the researcher. Everything stays read-only.
 
 *Fallback — bundled skills (`.claude/skills/`, auth via `~/.netrc`):*
 Run `/investigate <TICKET-ID>` for a one-pass pull, or `/jira` + `/confluence` per source.

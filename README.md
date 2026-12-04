@@ -178,9 +178,11 @@ ai-qa-agents/
 │  └─ targets.json                    # target repos for Phase 3 (gitignored: local paths)
 ├─ docs/
 │  ├─ ARCHITECTURE.md
-│  └─ stacks/                         # stack profiles: layout maps, not rulebooks
-│     ├─ ui-playwright.md
-│     └─ api-mocha.md
+│  ├─ stacks/                         # stack profiles: layout maps, not rulebooks
+│  │  ├─ ui-playwright.md
+│  │  └─ api-mocha.md
+│  └─ projects/                       # project profiles: where a team's ticket data lives
+│     └─ nova.md                      # Team Nova (Jira XP): fields, labels, workflow, sign-off
 ├─ .mcp.json                          # Qase + Atlassian + Playwright MCP servers
 ├─ .env.example                       # QASE_API_TOKEN template (copy to .env)
 ├─ output/                            # generated reports land here (gitignored)
@@ -316,7 +318,9 @@ rules as the Claude Code version.
 2. Drag `cowork-plugin/ai-qa-agents.plugin` into the chat (or attach it).
 3. Press **Install** on the plugin card. The skills appear under `/` in every new Cowork task.
 
-To update after editing the source, rebuild and install again:
+To update after editing the agents, profiles or plugin source, rebuild and install again
+(`build.sh` first copies `.claude/agents`, `docs/stacks`, `docs/projects` and `config` into the
+plugin, so the two versions cannot drift):
 
 ```bash
 ./cowork-plugin/build.sh      # writes cowork-plugin/ai-qa-agents.plugin
@@ -365,8 +369,28 @@ Typical flow: `/qa-flow TS-1234` → review and edit the report → optional `/p
 - Tests run in Cowork's Linux VM on your Mac. If macOS-installed `node_modules` (Playwright
   browsers, esbuild) do not run there, the plugin does not reinstall anything in your repo — it
   gives you the command to run in your terminal and continues from the pasted output.
-- The plugin keeps its own copy of the agent prompts. After changing `.claude/agents/*.md`,
-  copy them into `cowork-plugin/ai-qa-agents/shared/agents/` and rebuild.
+- The plugin keeps its own copy of the agent prompts and profiles; `build.sh` refreshes it
+  from `.claude/agents/`, `docs/` and `config/` on every build.
+
+## Project profiles
+
+Real-mode tickets are read through a **project profile** (`docs/projects/<project>.md`, chosen
+by `config/sources.json` → `real.projectProfile`). The default is **Team Nova** (Jira project
+XP, board 24):
+
+- **Requirements** (`customfield_11500`) are read as the acceptance criteria, and **Testing
+  Notes** (`customfield_11502`) as the developer's test plan — every Testing Notes test is
+  traced to a case, an out-of-scope item, or a "Needs dev testing" item.
+- The coordinator also reads sibling tickets' QA sign-offs, linked QE tickets, the Bitbucket
+  PR and its diff (to scope regression), and existing Qase cases.
+- Labels pick the target: `test-api` → `api-mocha`, `test-ui` → `ui-playwright`;
+  `test-unit` / `test-integration` / `no-automation` mean no QA automation.
+- Cases carry an ID (`12767-01`) and a priority (P1/P2); `/push-to-qase` titles them
+  `XP-12767 - Verify …` and maps P1/P2 to Qase priority.
+- Discrepancies are classified before they are reported: caused by the ticket, pre-existing
+  (compared with the "Before the fix" baseline), or needs developer input.
+
+For another team, copy `nova.md`, adjust it, and point `real.projectProfile` at it.
 
 ## Modes
 

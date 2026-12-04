@@ -25,6 +25,7 @@ The pipeline's home is the user's ai-qa-agents folder on their Mac:
 | `config/sources.json` | `<workspace>/config/sources.json`; if missing, `shared/config/sources.json` |
 | `config/targets.json` | `<workspace>/config/targets.json`; if missing, `shared/config/targets.example.json` (then ask for real paths) |
 | `docs/stacks/<target>.md` | `shared/stacks/<target>.md` |
+| `docs/projects/<project>.md` | `<workspace>/docs/projects/<project>.md`; if missing, `shared/projects/<project>.md` |
 | `fixtures/<ID>/` | `shared/demo/<ID>/` |
 
 4. Write reports with `device_bash` (a heredoc or a short python write) into
@@ -55,6 +56,24 @@ Use the **Atlassian connector**. Its tools may be deferred: load them with ToolS
 The RFC space and PRODUCT project come from `sources.json` → `real`. Follow every link the
 ticket gives (parent, "relates to", Confluence URLs in the description and comments). A link
 you cannot read is a **GAP**, never a guess.
+
+**Then follow the project profile** (`sources.json` → `real.projectProfile`; Nova:
+`docs/projects/nova.md`), section "Gathering checklist". Key points:
+
+- Fetch the ticket with `view: "evidence"` — the default view omits Requirements, Testing
+  Notes and Security/Performance Considerations. Read all comments
+  (`listJiraIssueComments` via `discover` if `getJiraIssue` returns only a count).
+- Siblings: JQL `parent = <EPIC>`; keep their QA sign-off comments and developer answers.
+- Pull request: `discover` → `executeRead` with `listBitbucketWorkspacePullRequests`
+  (`workspaceId: "xtremepush"`, `titleContains: "<TICKET-KEY>"`), then
+  `getBitbucketRepoPullRequestDiff` (`workspaceId`, `repoId` from the PR link, `prId`). The
+  Bitbucket connector (`get_pr`, `get_pr_diff`) is an alternative if present.
+- Existing Qase cases: `qql_search` with `entity = "case" and project = "XP" and title ~ "<KEY>"`.
+- Pass the profile itself to the researcher phase along with the raw context.
+
+**Target inference on Nova tickets:** labels decide first — `test-api` → `api-mocha`,
+`test-ui` → `ui-playwright`. `no-automation`, or only `test-unit` / `test-integration`, means
+nothing to implement in Phase 3; say so at Gate 1.
 
 If no Atlassian tools exist in the session, use `SearchMcpRegistry` + `SuggestConnectors` for
 Atlassian and stop until it is connected.

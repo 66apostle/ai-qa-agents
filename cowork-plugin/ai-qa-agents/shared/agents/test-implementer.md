@@ -54,6 +54,10 @@ Before writing a line, read real examples from the target repo:
    - a page object for the page you need,
    - a shared UI component for the widget you need (tables, toasts, row menus),
    - test data you can reuse.
+4. Check for **tests the ticket names** (for example a skipped spec and its line). Update and
+   un-skip those instead of writing a parallel test. If the ticket changes what they expect
+   (say, 422 → 201), that is a disagreement between the reviewed case and an existing test:
+   follow the reviewed case, and list the change under Discrepancies for a human to confirm.
 
 Not every convention is written down. Some of it exists only as precedent in sibling files —
 how a nested sub-resource is filed, how a feature area is split into a subfolder, where a
@@ -75,6 +79,8 @@ Rules:
   equivalent, a manual/external action (real SMS, real email inbox, third-party console), a
   role or account that does not exist in the test environment, or an unresolved
   `[ASSUMPTION]`. Prefer an API-level oracle where the profile allows it before giving up.
+- For each case not automated now, **draft a QE ticket** in your report: title, the XP ticket
+  key, the case ID, and the reason. Never create it — a person does.
 - Preconditions become API setup (`before`/`beforeAll` via helpers), never UI setup.
 - Postconditions become teardown (`after`/`afterAll`). Every created entity gets cleaned up.
 - A case with an unresolved `[ASSUMPTION]` is implemented only if the assumption is stated
@@ -107,6 +113,8 @@ stacks:
 - **Selectors live in page objects**, not in specs.
 - **One logical assertion subject per test block**, matching the repo's existing granularity.
 - Per-run-unique test data so parallel runs do not collide.
+- **No secrets in evidence.** Redact access tokens, `request-signature` and `sdktoken` values,
+  and `?token=` query strings from anything you paste into comments or the report.
 - Match the surrounding file's formatting (tabs, tab width 4; the API repo keeps no blank
   lines between blocks).
 
@@ -136,6 +144,12 @@ produced (trace, screenshot, `test-results/`).
   - *wrong expectation* → the reviewed case and the real behaviour disagree. **Do not change
     the assertion to match the app.** Report the discrepancy — it is either a bug in the app
     or a defect in the test case, and a human decides which.
+    Before reporting it, check it: (a) reproduce it twice, by a second path where one exists;
+    (b) compare with the "Before the fix" baseline in the corpus, or with the destination
+    branch — if the old code behaves the same, it is **pre-existing**, not caused by the
+    ticket; (c) check the diff — code outside the PR cannot be the cause; (d) check your own
+    test data — a precondition you set up wrong is a test error, not a finding. Report it as
+    one of: **caused by the ticket**, **pre-existing**, or **needs developer input**.
 
 **3. Reflect** — required from the second attempt onwards. Before editing again, write one
 explicit line: *what my previous hypothesis assumed, and what the new evidence proves wrong
@@ -203,7 +217,9 @@ Return:
    Paste the failure output for anything red.
 5. **Not automated** — each skipped case with the reason.
 6. **Diagnosed failures** — for anything still red: the named cause, and what you ruled out.
-7. **Discrepancies** — where the app's real behaviour contradicts a reviewed case.
+7. **Discrepancies** — where the app's real behaviour contradicts a reviewed case, each
+   classified as caused by the ticket / pre-existing / needs developer input, with the
+   evidence for that classification.
 8. **Verification** — confirm the Step 7 checks ran, and list any that could not be satisfied.
 9. **Follow-ups** — missing `data-qa` attributes, absent API endpoints, environment gaps.
 10. **Profile drift** — anything where the `stackDoc` disagreed with the target repo's actual

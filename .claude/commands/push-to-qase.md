@@ -58,19 +58,19 @@ Map the parsed fields to `qase_case_upsert` parameters:
 
 | Report field | qase_case_upsert param |
 |---|---|
-| title | `title` |
+| title | `title`, prefixed `<TICKET-ID> - ` (team convention, e.g. `XP-13058 - Verify …`) unless already prefixed |
 | project code | `code` |
 | suite (from `--suite`) | `suite_id` |
 | type (Positive→ treat as functional; keep label if it maps) | `type` |
-| objective | prepend to `description` |
+| case ID + objective | prepend to `description` (e.g. `12767-01 — <objective>`), then the Jira link |
 | preconditions | `preconditions` |
 | postconditions | `postconditions` |
 | numbered steps | `steps` (classic): each `{action, expected_result}` |
 | — | `automation`: "is-not-automated" (these are manual, pre-automation) |
 | ticket ID + "prep-testing" | `tags` |
 
-Use `steps_type: "classic"`. Set `priority` from the case type only if the report states
-one; otherwise leave it unset.
+Use `steps_type: "classic"`. Set `priority` from the case's P1/P2: P1 → high, P2 → medium.
+If a case has no priority, leave it unset.
 
 ### Step 4 — Dry-run OR write
 

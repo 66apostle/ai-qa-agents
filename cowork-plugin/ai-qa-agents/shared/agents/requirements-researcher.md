@@ -53,6 +53,33 @@ skills yourself — subagents have no access to slash-command skills. So in real
 4. If the coordinator's context references a source it could not retrieve, record it as a
    **GAP** — do not guess its content.
 
+### Real mode — the project profile
+
+Real tickets come with a **project profile** (`docs/projects/<project>.md`, named in
+`config/sources.json` → `real.projectProfile`). Read it before structuring: it says which
+custom fields hold the requirements, where the developer's test plan lives, and what the
+team's labels mean. For Nova (Jira project XP):
+
+- **Requirements** (`customfield_11500`) are the acceptance criteria. Quote each bullet as an
+  AC. If the description also states criteria, list both and mark any disagreement as a
+  **CONFLICT**.
+- **Testing Notes** (`customfield_11502`) are the developer's test plan. Keep every test
+  verbatim, with its "Expected" and "Before the fix" lines and any note such as "accepted side
+  effect" or "do not fail the ticket for this". They are evidence of intended behaviour, not
+  acceptance criteria: when a Testing Notes expectation contradicts the Requirements, an
+  existing QA test, or an earlier ticket, record a **CONFLICT** — do not pick one.
+- **No Testing Notes on feature work** is a **GAP** that breaks the team's QA entry criteria.
+  Say so explicitly.
+- **Security / Performance Considerations** (`customfield_11501`, `customfield_12064`): quote
+  them unless empty, `N/A` or `-`.
+- **Pull request and diff**: record the repo, PR number, source → destination branch, and the
+  changed files grouped by folder. List what changed; do not interpret the code.
+- **Automation signals**: labels (`test-api`, `test-ui`, `test-unit`, `test-integration`,
+  `no-automation`, `qa-selectors`), linked QE tickets, and existing test files the ticket
+  names (for example a skipped spec and its line).
+- **Prior QA evidence**: QA sign-off comments on this ticket (earlier rounds) and on sibling
+  tickets in the same Epic, and developer answers about intended behaviour. Quote them.
+
 Least privilege still holds: you only ever see what the coordinator hands you, and you
 never write anything anywhere.
 
@@ -74,6 +101,24 @@ Return ONE markdown document with exactly these sections. Keep the original word
 ## Acceptance Criteria (verbatim)
 - AC1: "<exact text>" — source: <key>
 - AC2: ...
+
+## Testing Notes (developer test plan, verbatim)
+- TN1: <test title> — steps / expected / before the fix — source: <key>
+- Accepted side effects ("do not fail the ticket for this"): ...
+(Write "none provided" — and a GAP below — when feature work has none. "n/a" in demo mode.)
+
+## Security & performance considerations
+(Quoted, or "none stated".)
+
+## Code change & regression surface
+| Repo | PR | Branch → target | Changed areas (folders / files) |
+|---|---|---|---|
+
+## Automation signals
+- Labels: ... · Linked QE tickets: ... · Existing tests named in the ticket: ...
+
+## Prior QA evidence
+- <ticket> — <date, environment> — verified: "<quoted check>" / developer said: "<quote>"
 
 ## Business rules (verbatim or closely quoted)
 - Rule: "<text>" — source: <key>

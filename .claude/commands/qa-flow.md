@@ -79,6 +79,16 @@ AC, comments, links), then the parent Epic and linked PRODUCT idea the same way,
 `mcp__atlassian__getConfluencePage` / `searchConfluenceUsingCql` for the RFC and linked docs.
 The RFC space and PRODUCT project are in `config/sources.json` → `real`.
 
+*Project profile:* then follow the "Gathering checklist" in the profile named by
+`config/sources.json` → `real.projectProfile` (Nova: `docs/projects/nova.md`): ticket with
+`view: "evidence"` (Requirements, Testing Notes, Security/Performance Considerations), sibling
+QA sign-offs, QE links, Confluence testing-notes pages, the Bitbucket PR and its diff, and
+existing Qase cases. Hand the profile to the researcher with the raw context. Read-only.
+
+*Target inference:* on Nova tickets the labels decide first — `test-api` → `api-mocha`,
+`test-ui` → `ui-playwright`; `no-automation`, or only `test-unit` / `test-integration`,
+means there is nothing to implement in Phase 3: say so at Gate 1.
+
 *Fallback — bundled skills (`.claude/skills/`, `~/.netrc` auth):* `/investigate <TICKET-ID>`
 for a one-pass pull, or `/jira` + `/confluence` per source. Use this if the Atlassian MCP
 server is not approved in this session.

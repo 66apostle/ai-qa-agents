@@ -34,17 +34,17 @@ step after Gate 1. Read `../../shared/cowork-environment.md` first (§1 workspac
 
 | Report field | Param |
 |---|---|
-| title | `title` |
+| title | `title`, prefixed `<ID> - ` (team convention, e.g. `XP-13058 - Verify …`) unless already prefixed |
 | project code | `code` |
 | suite | `suite_id` |
 | type | `type` (functional unless a better match exists) |
-| objective | prepend to `description`, then "Source: <ID>" |
+| case ID + objective | prepend to `description` (e.g. `12767-01 — <objective>`), then "Source: <ID>" with the Jira link |
 | preconditions / postconditions | `preconditions` / `postconditions` |
 | steps | `steps`, `steps_type: "classic"`, each `{action, expected_result}` |
 | — | `automation`: "is-not-automated" |
 | ticket ID, "prep-testing" | `tags` |
 
-   Set `priority` only if the report states one.
+   Set `priority` from the case's P1/P2: P1 → high, P2 → medium. No priority → leave unset.
 4. **Dry run:** table of title, type, step count, target suite, plus the exact payload of the
    first case. End with: "Dry run. Say *confirm* to create these N cases in Qase project
    `<CODE>`."

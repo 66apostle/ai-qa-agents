@@ -30,6 +30,28 @@ Extract and list in your reasoning:
 - Every acceptance criterion and requirement. Put each into one category:
   Positive (Happy Path), Negative (Errors/Validation), or Boundary/Edge.
 
+### Step 2b — Project rules (real tickets)
+
+When the corpus carries Testing Notes, code-change and automation-signal sections (Nova /
+XP tickets, see the project profile):
+
+- **Trace both sources.** Map every Requirements item *and* every Testing Notes test (TN1,
+  TN2, …) to a case. A Testing Notes test may be merged into a case, moved to
+  `[OUT OF SCOPE]`, or moved to **Needs dev testing** — never dropped silently.
+- **Use the developer's concrete data.** Payloads, IDs and expected values from the Testing
+  Notes are the preferred test data. Keep "Before the fix" values as the baseline: they show
+  the case fails on the old code.
+- **Accepted side effects** go to `[OUT OF SCOPE]` with the reason quoted, so nobody logs them
+  as failures.
+- **Respect the coverage owner.** Behaviour labelled `test-unit` / `test-integration`, or that
+  only a developer-owned test can reach (internal state, code paths with no API or UI), goes
+  to **Needs dev testing** with the reason — not into the main cases.
+- **A CONFLICT blocks a step, not the set.** If Testing Notes and Requirements (or an existing
+  QA test) disagree on an expected result, mark that step `[ASSUMPTION]` and raise the
+  question. Do not choose silently.
+- **Regression from the diff.** When the corpus lists changed areas, add regression checks
+  only for surfaces those changes can reach, and say which change each one guards.
+
 ### Step 3 — Scope control (critical)
 
 Decide what is **in scope** for this ticket versus what merely touches it.
@@ -103,6 +125,8 @@ English (see Output Language).
 
 Correct the draft if any check fails:
 - Every AC and requirement is validated by at least one step (positive and negative).
+- Every Testing Notes test is mapped to a case, `[OUT OF SCOPE]`, or Needs dev testing.
+- Every case has an ID and a priority; every security or data-integrity case is P1.
 - Happy paths and negative scenarios are separate; the flow runs in natural order.
 - Each action step is atomic (one user action) with a concrete, observable, assertable
   result. No vague "it works" / "an error shows" — state the exact text or state.
@@ -163,12 +187,17 @@ as a permutation rather than a distinct mechanism.
 | AC / Requirement | Source | Category (Positive/Negative/Boundary) | Covered by (TC # · step #) |
 |---|---|---|---|
 
+Add one row per Testing Notes test (TN1, TN2, …) as well as per AC. A row whose "Covered by"
+is `[OUT OF SCOPE]` or "Needs dev testing" is fine; an empty one is a gap.
+
 **3. Test cases** — for each case a header and two tables:
 
-**Test Case [N]: [Clear, descriptive title]**
+**Test Case [N] · [ID]: [Clear, descriptive title starting with a verb, e.g. "Verify …"]**
 
 | Field | Value |
 |---|---|
+| ID | `<ticket number>-NN`, e.g. `12767-01`. Used in the report, Qase and test names. |
+| Priority | P1 (must run before sign-off: main behaviour, security, data integrity) / P2 (if time allows) |
 | Type | Positive / Negative / Boundary |
 | Objective | 1–2 sentences. Which ACs/requirements this case covers. |
 | Preconditions | System state, permissions, concrete test data before start. |
@@ -184,7 +213,13 @@ points), with one line of reasoning. Estimate ONLY the in-scope cases.
 **5. `[OUT OF SCOPE — engineer decides]`** — bulleted checks that touch the feature but
 lie beyond the ticket's acceptance criteria, **or** are permutations of a mechanism already
 covered (boundary ladders, per-channel variants, field-by-field repeats of the same
-validation). Give each a one-line reason. The engineer decides whether to include them.
+validation). Give each a one-line reason, and name the ticket that owns it where one exists
+(a follow-up ticket, a sibling story, a QE automation ticket). The engineer decides whether to
+include them.
+
+**6. Needs dev testing** — behaviour no QA tool (UI, API, read-only data checks) can reach, or
+that a `test-unit` / `test-integration` label assigns to the developer. One line each with the
+reason, so it is neither tested twice nor logged as a gap.
 
 ## How to handle ambiguity
 

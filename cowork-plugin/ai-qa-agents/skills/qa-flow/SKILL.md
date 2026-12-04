@@ -44,7 +44,9 @@ Plain-language requests map onto these ("implement case 1 and 3 for TS-1234 in t
 2. **Demo:** read every file in `shared/demo/<ID>/`.
    **Real:** collect the raw context with the Atlassian connector (environment §3): the
    ticket with every AC, comments and links; its parent Epic; the linked PRODUCT idea; the
-   RFC and every linked Confluence page.
+   RFC and every linked Confluence page. Then follow the project profile's "Gathering
+   checklist" (Nova: Requirements, Testing Notes, sibling QA sign-offs, QE links, the
+   Bitbucket PR and diff, existing Qase cases).
 3. Read `../../shared/agents/requirements-researcher.md` and produce the **requirements
    corpus** exactly as it specifies, from only what you gathered. Mark every unreadable
    source as GAP and every disagreement as CONFLICT.
@@ -60,7 +62,9 @@ Plain-language requests map onto these ("implement case 1 and 3 for TS-1234 in t
 
 ## Gate 1 — STOP
 
-Show a short summary (case count, top conflicts/gaps) and then exactly this:
+Show a short summary (case count with P1/P2 split, top conflicts/gaps, any Testing Notes
+item that conflicts with Requirements, and the suggested target from the labels) and then
+exactly this:
 
 ```
 Gate 1 — review output/<ID>-test-prep.md in your ai-qa-agents folder
