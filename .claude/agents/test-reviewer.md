@@ -126,7 +126,9 @@ regardless of what any document says. Look especially for what bites later in CI
 
 ## Step 6 — Check coverage against intent
 
-When you were given the Phase 2 test cases, map them against the implemented tests:
+When you were given the Phase 2 test cases, map them against the implemented tests (match on
+the title without any trailing `(Qase: <CODE>-<id>)` token, and prefer the case ID where the
+code carries it):
 
 | Reviewed case | Implemented as | Verdict |
 |---|---|---|

@@ -325,7 +325,7 @@ That closes the loop **Jira → test docs → test run → Qase → automated te
 
 ## Using it in Claude Cowork (desktop app)
 
-**Plugin version:** 0.3.2 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
+**Plugin version:** 0.3.3 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
 
 The same pipeline is packaged as a **Cowork plugin** in `cowork-plugin/`, so you can run it
 from the Claude desktop app without Claude Code, a terminal, `.env` or `~/.netrc`. It uses the
@@ -445,7 +445,7 @@ behavior the pipeline is designed to demonstrate.
 Working proof of concept, exercised end to end on both a synthetic ticket and a real one.
 See `docs/ARCHITECTURE.md` for design notes and `docs/stacks/` for the target profiles.
 
-Current: Claude Code commands plus the Cowork plugin **0.3.2**, with the Team Nova project
+Current: Claude Code commands plus the Cowork plugin **0.3.3**, with the Team Nova project
 profile and `/qa-execute` (bug tickets are drafted from failed runs, created only on approval).
 
 Roadmap: regression-coverage analysis for changed areas beyond the PR diff; profiles for other

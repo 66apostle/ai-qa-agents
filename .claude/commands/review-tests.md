@@ -26,8 +26,8 @@ Parse `$ARGUMENTS`:
 - **`--target=<key>`** — a key from `config/targets.json`. If omitted, infer it: a ticket ID
   resolves through `output/<TICKET-ID>-test-prep.md`; otherwise detect which target repo has
   uncommitted changes, and if both do, ask.
-- **`TICKET-ID`** (optional) — loads the reviewed cases from
-  `output/<TICKET-ID>-test-prep.md` so the review can check coverage against intent, not just
+- **`TICKET-ID`** (optional) — loads the reviewed cases (titles without any trailing
+  `(Qase: <CODE>-<id>)` token) from `output/<TICKET-ID>-test-prep.md` so the review can check coverage against intent, not just
   code quality. Pass it whenever the code came out of this pipeline.
 - **`--base=<branch>`** — base for the diff. Default `main`. Ignored when the working tree has
   uncommitted changes, which are reviewed directly.

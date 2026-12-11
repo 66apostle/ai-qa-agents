@@ -62,7 +62,8 @@ If the project or suite cannot be resolved, stop and report — do not create an
 
 ### Step 2b — Find existing cases
 
-Call `qase_qql_search` with `entity = "case" and project = "<CODE>" and title ~ "<TICKET-ID>"`.
+Call `qase_qql_search` (named `qql_search` in some Qase server versions, e.g. the Cowork
+connector; use whichever is listed) with `entity = "case" and project = "<CODE>" and title ~ "<TICKET-ID>"`.
 Match each report case on its full Qase title, `<TICKET-ID> - <title>`:
 - the report line carries a Qase id (Step 1) → **update** that case;
 - exactly one case has that title → **update** it if any field differs, otherwise **skip**;

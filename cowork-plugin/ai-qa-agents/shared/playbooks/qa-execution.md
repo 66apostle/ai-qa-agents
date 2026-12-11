@@ -23,7 +23,8 @@ the application does — a difference is a finding, classified in Step 5.
 ## Step 1 — Build the checklist
 
 - **Reviewed report exists** → take its Test Cases with their IDs, priorities, steps and
-  expected results. List `[OUT OF SCOPE]` and **Needs dev testing** items in the run file but
+  expected results. In titles, a trailing `(Qase: <CODE>-<id>)` token, written back by `/push-to-qase`, is not part of the title — strip it (keep the Qase id in the run file's results table
+  if you like, but match and report on the clean title). List `[OUT OF SCOPE]` and **Needs dev testing** items in the run file but
   do not run them. Any unresolved `[ASSUMPTION]` step: ask before running it.
 - **`--quick`, or no report** → build a checklist from the ticket's Requirements and Testing
   Notes: one item per Testing Notes test, plus one for each Requirement no test covers. Give

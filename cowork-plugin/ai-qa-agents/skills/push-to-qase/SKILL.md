@@ -35,7 +35,8 @@ step after Gate 1. Read `../../shared/cowork-environment.md` first (§1 workspac
    (default `XP`). Call `qase_project_context` to confirm the project and see the suite tree.
    Verify `--suite` if given. If no suite was given, show the suite tree and ask which suite to
    use (or confirm root). Unresolvable → stop, create nothing.
-3. **Find existing cases:** `qase_qql_search` with
+3. **Find existing cases:** `qql_search` (named `qase_qql_search` in some Qase server versions; use
+   whichever is listed) with
    `entity = "case" and project = "<CODE>" and title ~ "<ID>"`. Match each report case on its
    full title `<ID> - <title>`: report line has a Qase id (step 1) → update that case; exactly one title
    match → update it if any field differs, else skip; several matches → skip and list them; no

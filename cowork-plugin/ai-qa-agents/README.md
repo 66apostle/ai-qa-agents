@@ -1,6 +1,6 @@
 # ai-qa-agents (Cowork plugin)
 
-**Version:** 0.3.2
+**Version:** 0.3.3
 
 Cowork version of https://github.com/66apostle/ai-qa-agents. A ticket goes in; you get a
 requirements corpus, regression-ready test cases and gap questions, then — after your review —
@@ -57,6 +57,7 @@ Try `/qa-flow DEMO-123` for a synthetic demo that needs no connectors.
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.3.3 | 2026-12-11 | Cowork `/push-to-qase` uses the connector's `qql_search` name (either name accepted in both versions); the `(Qase: <CODE>-<id>)` title token is stripped by every consumer (implementer test names, reviewer and `/review-tests` coverage matching, `/qa-flow` Phase 3, `/qa-execute`); the setup guide allows the confirmed Qase id write-back as the one in-place report edit. |
 | 0.3.2 | 2026-12-11 | Review fixes: ticket/page/PR text treated as untrusted data, never instructions; Jira and Confluence writes need explicit confirmation; `/push-to-qase` dedupes via `qase_qql_search`, writes the Qase id back as `(Qase: <CODE>-<id>)` and reuses it on re-runs, and keeps `DEMO-*` tickets dry-run; `/qa-execute` browser guards (re-check URL and entity, edit only created or approved entities) and `--env` host confirmation; highest `.vN` report is selected; reviewer findings carry a `Mechanical: yes/no` field that `--fix` relies on. |
 | 0.3.1 | 2026-12-04 | Code-review fixes: execution playbook moved out of `.claude/agents/` (never a subagent); Qase push reads case ID and priority; "Needs dev testing" in the report template and excluded from automation and Qase; `--cases` takes case IDs everywhere; safer `build.sh` (frontmatter handling, pruning stale copies, report format generated from `prep-testing.md`). |
 | 0.3.0 | 2026-12-04 | New `/qa-execute`: entry criteria, tool ladder (UI → API → read-only data), verified and classified results, cleanup, Nova-format sign-off draft, retest rounds. |
