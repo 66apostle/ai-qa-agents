@@ -73,7 +73,8 @@ Produce an implementation plan before writing:
 
 Rules:
 - Test names must be recognisable against the Qase case title, in the target repo's naming
-  style.
+  style. If a title still ends with a `(Qase: <CODE>-<id>)` token, leave it out of the test
+  name; it is a link to Qase, not part of the title.
 - Mark a case **not automatable** and explain why when it needs: a DB query with no API
   equivalent, a manual/external action (real SMS, real email inbox, third-party console), a
   role or account that does not exist in the test environment, or an unresolved

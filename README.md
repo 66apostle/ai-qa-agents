@@ -132,8 +132,9 @@ itself stays unchanged.
 - **Gaps as a first-class output.** Contradictions and missing docs are reported, not
   silently resolved — often the most valuable result, because they surface before code is
   written.
-- **Human-in-the-loop.** The pipeline never writes to Jira/Confluence/Qase and never commits
-  code. A person reviews at both gates first.
+- **Human-in-the-loop.** The pipeline writes to Qase only through `/push-to-qase --confirm`
+  and to Jira only through the approved `/qa-execute` sign-off (comment and transition). It
+  never writes to Confluence and never commits code. A person reviews at both gates first.
 - **Automation-ready output.** Cases use atomic steps, explicit test data, assertable
   results, and ASD-STE100 Simplified Technical English, so they convert cleanly into
   automated tests.
@@ -234,7 +235,8 @@ For **Phase 3** (implementing tests):
    it.
 
 On first launch Claude Code asks you to approve the MCP servers — accept them. The
-`playwright` server is only needed for live selector discovery (`/find-selectors`).
+`playwright` server is needed by `/qa-execute` (the headed browser you sign in to) and for
+live selector discovery (`/find-selectors`).
 
 ## Usage
 
@@ -323,7 +325,7 @@ That closes the loop **Jira → test docs → test run → Qase → automated te
 
 ## Using it in Claude Cowork (desktop app)
 
-**Plugin version:** 0.3.1 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
+**Plugin version:** 0.3.3 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
 
 The same pipeline is packaged as a **Cowork plugin** in `cowork-plugin/`, so you can run it
 from the Claude desktop app without Claude Code, a terminal, `.env` or `~/.netrc`. It uses the
@@ -352,8 +354,9 @@ writes it into this README and the plugin's README, and add a line to the plugin
 | Need | Why | How |
 |---|---|---|
 | This folder connected | Reports go to `output/`; `config/sources.json` and `config/targets.json` are read from here | Approve the folder prompt on first run (it shows on your Mac) |
-| Atlassian connector | Reads the ticket, Epic, PRODUCT idea, RFC (read-only) | Cowork → Connectors → Atlassian |
-| Qase connector | `/push-to-qase` only | Cowork → Connectors → Qase |
+| Atlassian connector | Reads Jira, Confluence and Bitbucket (PR and diff); read-only except the approved sign-off comment and transition at the end of `/qa-execute` | Cowork → Connectors → Atlassian |
+| Qase connector | `/push-to-qase` and existing-case lookups | Cowork → Connectors → Qase |
+| A browser | `/qa-execute` and `/find-selectors`; you sign in to the dashboard yourself | Built-in browser or Claude in Chrome |
 | Test repo folders | Phase 3 / review — writes and runs tests there | Approve the folder prompt when asked |
 
 The folder path is set in `cowork-plugin/ai-qa-agents/shared/cowork-environment.md`
@@ -442,7 +445,7 @@ behavior the pipeline is designed to demonstrate.
 Working proof of concept, exercised end to end on both a synthetic ticket and a real one.
 See `docs/ARCHITECTURE.md` for design notes and `docs/stacks/` for the target profiles.
 
-Current: Claude Code commands plus the Cowork plugin **0.3.1**, with the Team Nova project
+Current: Claude Code commands plus the Cowork plugin **0.3.3**, with the Team Nova project
 profile and `/qa-execute` (bug tickets are drafted from failed runs, created only on approval).
 
 Roadmap: regression-coverage analysis for changed areas beyond the PR diff; profiles for other

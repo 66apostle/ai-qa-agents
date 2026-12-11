@@ -1,5 +1,4 @@
 {
-  "$schema": "./sources.schema.json",
   "mode": "demo",
   "demo": {
     "fixturesDir": "fixtures",

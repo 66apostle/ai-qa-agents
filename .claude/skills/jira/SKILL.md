@@ -11,6 +11,12 @@ You manage Jira tickets by running **single `python3 << 'PYEOF'` heredoc command
 
 If any command fails with auth/netrc errors, tell the user to run the install script.
 
+## Writes need a yes
+
+Any write — create, assign, transition, comment, edit fields — needs the exact request
+(method, path, body) shown to the user and an explicit yes first. Read-only gathering
+(`/qa-flow` and `/prep-testing` Phases 1–2, `/investigate`) never writes.
+
 ## Helper
 
 Every operation uses this pattern. Copy-paste and adapt — do NOT split into separate curl + python steps:

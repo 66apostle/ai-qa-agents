@@ -30,7 +30,10 @@ The pipeline's home is the user's ai-qa-agents folder on their Mac:
 
 4. Write reports with `device_bash` (a heredoc or a short python write) into
    `<workspace>/output/`. Never overwrite an existing report without saying so; if one exists,
-   write `<ID>-test-prep.v2.md` (v3, …) unless the user asked to replace it.
+   write `<ID>-test-prep.v2.md` (v3, …) unless the user asked to replace it. One exception:
+   a confirmed `/push-to-qase` writes the `(Qase: <CODE>-<id>)` tokens into the report it
+   pushed from, in place — the user's *confirm* covers that edit, and nothing else in the
+   report changes.
 5. If the workspace folder cannot be reached (computer offline, access declined), deliver the
    report as a chat file with SendUserFile and tell the user that later steps will need it
    re-attached.

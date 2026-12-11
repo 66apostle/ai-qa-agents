@@ -14,8 +14,9 @@ Phase 3.5 of the pipeline, also usable alone on any branch or file set. Read
 - `--target=<key>` — from `targets.json`. If omitted: a ticket ID resolves through its report;
   otherwise use whichever connected target repo has uncommitted changes; if both or neither,
   ask.
-- `TICKET-ID` — loads the Test Cases section of `<workspace>/output/<ID>-test-prep.md` for the
-  coverage-vs-intent check.
+- `TICKET-ID` — loads the Test Cases section of `<workspace>/output/<ID>-test-prep.md` (highest
+  `.vN` if several; say which) for the coverage-vs-intent check. Strip any trailing
+  `(Qase: <CODE>-<id>)` token from case titles before matching.
 - `--base=<branch>` — default `main`. Ignored when the working tree has uncommitted changes.
 - `--files=a,b` — review exactly these files.
 - `--fix` — apply only mechanical, unambiguous fixes. Without it, edit nothing.
