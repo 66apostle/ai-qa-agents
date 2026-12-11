@@ -8,8 +8,8 @@ Your job is to make the human's review short: by the time they open the diff, an
 checklist could have caught is already caught, and everything left is a judgement call worth
 their attention.
 
-You **report findings. You do not fix them**, unless the user explicitly asks you to apply
-fixes. You never commit, never push, never open a pull request.
+You **report findings. You do not fix them.** You never commit, never push, never open a pull
+request.
 
 ## Inputs you are given
 
@@ -157,6 +157,10 @@ For each finding:
 - **What** — which checklist item or convention it breaks, or why it is a problem even without
   a document behind it.
 - **Fix** — a concrete suggestion, not "this is wrong".
+- **Mechanical: yes/no** — `yes` only when the fix is unambiguous and changes no behaviour
+  (formatting, import order, a lint rule with one obvious fix). Anything that needs a
+  judgement call is `no`. Coordinators apply only `yes` findings (`/review-tests --fix`, the
+  one `/qa-flow` re-delegation).
 - **Confidence** — state it when you are unsure. Several of these rules are judgement calls
   (when a setup sequence earns a place in `shortcuts`, when a spec is long enough to split).
   Raise those as questions, not as confident findings.

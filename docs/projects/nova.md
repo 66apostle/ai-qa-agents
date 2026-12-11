@@ -121,7 +121,7 @@ test13.project1
 Known issues / follow-ups: <none | list, with ticket keys>
 ```
 
-The pipeline only drafts this. The user posts it.
+The pipeline drafts this; `/qa-execute` posts it only after explicit approval.
 
 ## Process sources (Confluence, space DEV)
 

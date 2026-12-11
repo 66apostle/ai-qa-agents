@@ -33,8 +33,8 @@ Parse `$ARGUMENTS`:
   uncommitted changes, which are reviewed directly.
 - **`--files=<a,b>`** — review exactly these files instead of a diff.
 - **`--fix`** — apply the fixes for findings that are mechanical and unambiguous (a locator
-  named `...Button`, a missing teardown guard, an import out of order). Everything requiring
-  judgement is still only reported. Without this flag, nothing is edited.
+  named `...Button`, an import out of order, a lint rule with one obvious autofix). Everything
+  requiring judgement is still only reported. Without this flag, nothing is edited.
 
 ## What to do
 

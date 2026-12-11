@@ -21,8 +21,11 @@ separate from `/prep-testing` so that nothing reaches Qase without a person appr
   test cases.
 - **`[ASSUMPTION]`-flagged cases:** list them separately and ask the user whether to
   include them before writing.
-- **No deletes, no overwrites of unrelated cases.** Only create new cases, or update a case
-  when the report line already carries a Qase case `id`.
+- **No deletes, no overwrites of unrelated cases, no duplicates.** Only create new cases, or
+  update a case when the report line already carries a Qase case `id` (a `(Qase: <CODE>-<id>)`
+  title token, Step 1) or Qase already holds a case with the same title (Step 2b).
+- **Demo tickets are dry-run only.** If the ticket is `DEMO-*`, treat the run as a dry run
+  even with `--confirm`, unless the user explicitly insists on writing.
 
 ## Arguments
 
@@ -44,6 +47,11 @@ Parse the **Test Cases** section only. For each case extract: ID (e.g. `12767-01
 (Positive/Negative/Boundary), objective, preconditions, postconditions, and the numbered
 steps (action + expected result). Ignore sections 1, 3, 4, and the out-of-scope list.
 
+If a case title ends with a `(Qase: <CODE>-<id>)` token (written back by an earlier push),
+take the numeric `<id>` as the case's Qase id and strip the token from the title before
+matching and mapping. That id is the "report line already carries a Qase case `id`" case
+used in Step 2b, and is passed as `id` to `qase_case_upsert` so the case is updated.
+
 ### Step 2 — Confirm the Qase target
 
 Resolve the project code (`--code` or config). Call `qase_project_context` with that code
@@ -52,13 +60,23 @@ exists in that tree.
 
 If the project or suite cannot be resolved, stop and report — do not create anything.
 
+### Step 2b — Find existing cases
+
+Call `qase_qql_search` with `entity = "case" and project = "<CODE>" and title ~ "<TICKET-ID>"`.
+Match each report case on its full Qase title, `<TICKET-ID> - <title>`:
+- the report line carries a Qase id (Step 1) → **update** that case;
+- exactly one case has that title → **update** it if any field differs, otherwise **skip**;
+- several cases have that title → **skip**, and list them for the user;
+- no match → **create**.
+
 ### Step 3 — Map each case to a Qase case
 
 Map the parsed fields to `qase_case_upsert` parameters:
 
 | Report field | qase_case_upsert param |
 |---|---|
-| title | `title`, prefixed `<TICKET-ID> - ` (team convention, e.g. `XP-13058 - Verify …`) unless already prefixed |
+| title | `title`, prefixed `<TICKET-ID> - ` (team convention, e.g. `XP-13058 - Verify …`) unless already prefixed; `(Qase: …)` token stripped |
+| Qase id (from the `(Qase: <CODE>-<id>)` token, or the Step 2b title match) | `id` (omit when creating) |
 | project code | `code` |
 | suite (from `--suite`) | `suite_id` |
 | type (Positive→ treat as functional; keep label if it maps) | `type` |
@@ -74,20 +92,23 @@ If a case has no priority, leave it unset.
 
 ### Step 4 — Dry-run OR write
 
-**Without `--confirm` (default):** print a table of every case that would be created —
-title, type, step count, target suite. Print the exact `qase_case_upsert` payload for the
-first case as a sample. Then tell the user: "Dry run. Re-run with `--confirm` to create
-these N cases in Qase project `<CODE>`." Write nothing.
+**Without `--confirm` (default):** print a table of every case — title, type, step count,
+target suite, and the action (create / update `<id>` / skip). Print the exact
+`qase_case_upsert` payload for the first case as a sample. Then tell the user: "Dry run.
+Re-run with `--confirm` to create N and update M cases in Qase project `<CODE>`." Write
+nothing.
 
-**With `--confirm`:** create the cases one at a time via `qase_case_upsert`. After each,
-capture the returned case ID. If any call fails, stop, report which cases already got
-created (with their IDs), and do not retry blindly.
+**With `--confirm`:** create or update the cases one at a time via `qase_case_upsert`. After
+each, capture the returned case ID. After each successful create (or a title match that had
+no id in the report), write the ID back into the report next to the case title, as
+`(Qase: <CODE>-<id>)`, so a re-run updates instead of duplicating. If any call fails, stop,
+report which cases already got created or updated (with their IDs), and do not retry blindly.
 
 ### Step 5 — Report
 
 Print a table: case title → Qase case ID → browse link
 (`{qase.baseUrl}/case/{CODE}-{id}` — infer the Qase web URL, or just show the ID if unsure).
-State how many were created, skipped, or failed. Remind the user that `[OUT OF SCOPE]` and
+State how many were created, updated, skipped, or failed. Remind the user that `[OUT OF SCOPE]` and
 unconfirmed `[ASSUMPTION]` cases and "Needs dev testing" items were not pushed.
 
 ## After this

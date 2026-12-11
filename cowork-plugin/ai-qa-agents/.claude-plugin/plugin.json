@@ -1,6 +1,6 @@
 {
   "name": "ai-qa-agents",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Ticket to tested and automated: gathers requirements from Jira/Confluence/Bitbucket, designs regression-ready test cases, executes them on a test server with a drafted QA sign-off, pushes reviewed cases to Qase, and implements and reviews Playwright/Mocha tests, with human review gates.",
   "author": {
     "name": "Pavel Stoianov"
