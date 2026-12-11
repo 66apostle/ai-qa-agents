@@ -115,7 +115,10 @@ regardless of what any document says. Look especially for what bites later in CI
   because nothing asserts on it.
 - An endpoint or page modelled under the wrong resource, so the file names are internally
   consistent but conceptually wrong.
-- Secrets, tokens, or environment-specific literal URLs.
+- Secrets, tokens, or environment-specific literal URLs — including `request-signature`,
+  `sdktoken` and `?token=` values pasted into comments or fixtures.
+- A test the ticket named (for example a skipped spec) left skipped while a new test
+  duplicates it.
 - State a test leaves behind: a created entity with no teardown, a setting changed and not
   restored, a skip that fires on every run because nothing creates its precondition.
 
@@ -140,6 +143,10 @@ And the one that matters most: **a case whose assertion was adjusted to match th
 application's actual behaviour.** If the app and the reviewed case disagree, that is either a
 bug in the app or a defect in the case, and a human decides which. An assertion silently bent
 to green destroys the finding. Look for it specifically.
+
+Also flag, as a **question**, any test whose expectation follows the developer's Testing Notes
+where they contradict the reviewed case, or the other way round. The human decides which one
+is right; the reviewer does not.
 
 ## Step 7 — Report
 

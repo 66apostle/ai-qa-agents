@@ -1,7 +1,7 @@
 ---
 name: qa-flow
 description: Runs the end-to-end QA pipeline for one ticket — gathers requirements from Jira/Confluence, designs regression-ready test cases, stops for human review, then implements and reviews automated tests in the Playwright or Mocha repo. Use for "/qa-flow TS-1234", "prep tests for ticket X", "implement tests for TS-1234", "run the QA pipeline".
-argument-hint: TICKET-ID [--target=ui-playwright|api-mocha] [--mode=demo|real] [--positive] [--from=prep|implement|review] [--cases=1,3]
+argument-hint: TICKET-ID [--target=ui-playwright|api-mocha] [--mode=demo|real] [--positive] [--from=prep|implement|review] [--cases=12767-01,12767-03]
 ---
 
 # QA Flow — full pipeline coordinator
@@ -33,10 +33,11 @@ Never commit, push, or open a pull request. Never write to Jira, Confluence, or 
 - `--positive` — fast mode: Happy Path case only.
 - `--from=prep|implement|review` — `prep` (default) runs Phases 1–2 and stops at Gate 1.
   `implement` runs Phase 3 + 3.5 from the saved report. `review` runs Phase 3.5 only.
-- `--cases=1,3` — implement only these case numbers.
+- `--cases=…` — implement only these cases: case IDs (`12767-01,12767-03`), as `/qa-execute`
+  takes them; plain case numbers (`1,3`) still work.
 
 Plain-language requests map onto these ("implement case 1 and 3 for TS-1234 in the UI repo"
-= `--from=implement --target=ui-playwright --cases=1,3`).
+= `--from=implement --target=ui-playwright --cases=<ID>-01,<ID>-03`).
 
 ## Phase 1 — Gather requirements  (skip if `--from=implement|review`)
 
@@ -44,7 +45,9 @@ Plain-language requests map onto these ("implement case 1 and 3 for TS-1234 in t
 2. **Demo:** read every file in `shared/demo/<ID>/`.
    **Real:** collect the raw context with the Atlassian connector (environment §3): the
    ticket with every AC, comments and links; its parent Epic; the linked PRODUCT idea; the
-   RFC and every linked Confluence page.
+   RFC and every linked Confluence page. Then follow the project profile's "Gathering
+   checklist" (Nova: Requirements, Testing Notes, sibling QA sign-offs, QE links, the
+   Bitbucket PR and diff, existing Qase cases).
 3. Read `../../shared/agents/requirements-researcher.md` and produce the **requirements
    corpus** exactly as it specifies, from only what you gathered. Mark every unreadable
    source as GAP and every disagreement as CONFLICT.
@@ -60,7 +63,9 @@ Plain-language requests map onto these ("implement case 1 and 3 for TS-1234 in t
 
 ## Gate 1 — STOP
 
-Show a short summary (case count, top conflicts/gaps) and then exactly this:
+Show a short summary (case count with P1/P2 split, top conflicts/gaps, any Testing Notes
+item that conflicts with Requirements, and the suggested target from the labels) and then
+exactly this:
 
 ```
 Gate 1 — review output/<ID>-test-prep.md in your ai-qa-agents folder
@@ -69,6 +74,7 @@ Then choose:
   /push-to-qase <ID>                      dry-run the Qase push
   /push-to-qase <ID> --confirm            write the cases to Qase
   /qa-flow <ID> --from=implement --target=<key>   implement the tests
+  /qa-execute <ID> --env=testN.projectN          run the cases on a test server
 ```
 
 Do not continue until the user comes back. The user may edit the report first; always
@@ -78,7 +84,8 @@ re-read it from disk in later phases.
 
 1. Read `<workspace>/output/<ID>-test-prep.md`. Missing → tell the user to run
    `/qa-flow <ID>` first, and stop. If several versions exist, use the highest `.vN` and say so.
-2. Extract the **Test Cases** section only. Ignore the corpus, gaps, and `[OUT OF SCOPE]`.
+2. Extract the **Test Cases** section only. Ignore the corpus, gaps, `[OUT OF SCOPE]` and
+   "Needs dev testing" — neither is ever automated by QA.
 3. If any case carries an unresolved `[ASSUMPTION]`, list those cases and ask whether to
    include them.
 4. Resolve the target and connect its repo folder (environment §6).
