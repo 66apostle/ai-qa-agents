@@ -26,15 +26,15 @@ Parse `$ARGUMENTS`:
 - **`--target=<key>`** — a key from `config/targets.json`. If omitted, infer it: a ticket ID
   resolves through `output/<TICKET-ID>-test-prep.md`; otherwise detect which target repo has
   uncommitted changes, and if both do, ask.
-- **`TICKET-ID`** (optional) — loads the reviewed cases from
-  `output/<TICKET-ID>-test-prep.md` so the review can check coverage against intent, not just
+- **`TICKET-ID`** (optional) — loads the reviewed cases (titles without any trailing
+  `(Qase: <CODE>-<id>)` token) from `output/<TICKET-ID>-test-prep.md` so the review can check coverage against intent, not just
   code quality. Pass it whenever the code came out of this pipeline.
 - **`--base=<branch>`** — base for the diff. Default `main`. Ignored when the working tree has
   uncommitted changes, which are reviewed directly.
 - **`--files=<a,b>`** — review exactly these files instead of a diff.
 - **`--fix`** — apply the fixes for findings that are mechanical and unambiguous (a locator
-  named `...Button`, a missing teardown guard, an import out of order). Everything requiring
-  judgement is still only reported. Without this flag, nothing is edited.
+  named `...Button`, an import out of order, a lint rule with one obvious autofix). Everything
+  requiring judgement is still only reported. Without this flag, nothing is edited.
 
 ## What to do
 

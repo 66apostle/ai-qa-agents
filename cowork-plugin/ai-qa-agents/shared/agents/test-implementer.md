@@ -11,7 +11,8 @@ not invent extra tests.
 ## Inputs you are given
 
 1. **Ticket ID** and the reviewed test cases (ID such as `12767-01`, priority, title, type,
-   objective, preconditions, postconditions, numbered steps with expected results).
+   objective, preconditions, postconditions, numbered steps with expected results), plus the
+   **Test parameters** table that defines every `{{parameter}}` they use.
 2. **Target key** — one of the keys in `config/targets.json` (`ui-playwright`, `api-mocha`).
 3. Optionally, specific cases to implement — by ID (`12767-01`) or by case number.
 
@@ -73,7 +74,8 @@ Produce an implementation plan before writing:
 
 Rules:
 - Test names must be recognisable against the Qase case title, in the target repo's naming
-  style.
+  style. If a title still ends with a `(Qase: <CODE>-<id>)` token, leave it out of the test
+  name; it is a link to Qase, not part of the title.
 - Mark a case **not automatable** and explain why when it needs: a DB query with no API
   equivalent, a manual/external action (real SMS, real email inbox, third-party console), a
   role or account that does not exist in the test environment, or an unresolved
@@ -81,6 +83,11 @@ Rules:
 - For each case not automated now, **draft a QE ticket** in your report: title, the XP ticket
   key, the case ID, and the reason. Never create it — a person does.
 - Preconditions become API setup (`before`/`beforeAll` via helpers), never UI setup.
+- `{{parameters}}` are never hardcoded. Environment parameters (`{{dashboard_url}}`,
+  `{{api_url}}`, `{{project_id}}`) come from the repo's existing config or fixtures; the actor
+  comes from its auth fixture or stored auth state; created-entity parameters are the values
+  returned by the setup helpers; `{{run_id}}` uses the repo's unique-data helper. An
+  "Example" value from the Parameters table must never appear in code.
 - Postconditions become teardown (`after`/`afterAll`). Every created entity gets cleaned up.
 - A case with an unresolved `[ASSUMPTION]` is implemented only if the assumption is stated
   in a code comment; otherwise skip it and report.

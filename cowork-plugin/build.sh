@@ -43,15 +43,20 @@ def sync_dir(pattern, dest, transform=None):
     sources = sorted(glob.glob(os.path.join(root, pattern)))
     if not sources:
         fail(f"no files match {pattern}")
-    if os.path.isdir(dest):
-        shutil.rmtree(dest)          # prune stale copies of renamed or deleted sources
-    os.makedirs(dest)
+    os.makedirs(dest, exist_ok=True)
+    wanted = {os.path.basename(s) for s in sources}
     for src in sources:
         text = open(src, encoding="utf-8").read()
         if transform:
             text = transform(text, src)
-        open(os.path.join(dest, os.path.basename(src)), "w", encoding="utf-8").write(text)
-    print(f"  {pattern:24} -> shared/{os.path.basename(dest)}/ ({len(sources)})")
+        path = os.path.join(dest, os.path.basename(src))
+        if not os.path.exists(path) or open(path, encoding="utf-8").read() != text:
+            open(path, "w", encoding="utf-8").write(text)   # overwrite in place
+    stale = sorted(set(os.listdir(dest)) - wanted)
+    for name in stale:                                       # copies of renamed/deleted sources
+        os.remove(os.path.join(dest, name))
+    note = f", removed {', '.join(stale)}" if stale else ""
+    print(f"  {pattern:24} -> shared/{os.path.basename(dest)}/ ({len(sources)}{note})")
 
 print("Syncing shared copies:")
 sync_dir(".claude/agents/*.md", os.path.join(shared, "agents"), strip_frontmatter)

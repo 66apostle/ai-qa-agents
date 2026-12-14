@@ -37,9 +37,12 @@ XP tickets, see the project profile):
 - **Trace both sources.** Map every Requirements item *and* every Testing Notes test (TN1,
   TN2, …) to a case. A Testing Notes test may be merged into a case, moved to
   `[OUT OF SCOPE]`, or moved to **Needs dev testing** — never dropped silently.
-- **Use the developer's concrete data.** Payloads, IDs and expected values from the Testing
-  Notes are the preferred test data. Keep "Before the fix" values as the baseline: they show
-  the case fails on the old code.
+- **Take the developer's inputs, not their environment.** Payloads, input strings, boundary
+  values and expected results from the Testing Notes are the preferred test data, and "Before
+  the fix" values are the baseline that shows the case fails on the old code. But the IDs,
+  hosts, projects and users the developer happened to use (`test13`, `project_id 1`,
+  `id=1811`, a named login) are their environment, not the test: replace every one of them
+  with a parameter (see "Environment-independent test data").
 - **Accepted side effects** go to `[OUT OF SCOPE]` with the reason quoted, so nobody logs them
   as failures.
 - **Respect the coverage owner.** Behaviour labelled `test-unit` / `test-integration`, or that
@@ -129,7 +132,13 @@ Correct the draft if any check fails:
 - Happy paths and negative scenarios are separate; the flow runs in natural order.
 - Each action step is atomic (one user action) with a concrete, observable, assertable
   result. No vague "it works" / "an error shows" — state the exact text or state.
-- Preconditions let a tester start with zero prior context, including concrete test data.
+- Preconditions let a tester start with zero prior context: every input value is concrete,
+  and every entity the case uses is created by the case.
+- No literal host, URL, project ID, user, or entity ID appears in any Precondition, Action or
+  Expected Result — each is a `{{parameter}}` defined in the Parameters table.
+- Every parameter a case uses is either from the run context (environment, actor) or created
+  and recorded in an earlier step of the same case.
+- No expected result depends on data the case did not create (row counts, "latest" items).
 - Each case is independent and can run in isolation and in parallel.
 - Out-of-scope checks are in the `[OUT OF SCOPE]` list, not in the main cases.
 - No case is a permutation of another case's mechanism (a different boundary value, a
@@ -143,9 +152,10 @@ Correct the draft if any check fails:
 
 A later project automates these cases. Therefore:
 - **Atomic steps:** one user action per step, strict repeatable order, no "and then also".
-- **Deterministic, explicit test data:** concrete values in Preconditions (exact usernames,
-  inputs, IDs). Prefer per-run-unique values (a suffix or timestamp) to avoid collisions
-  when tests run in parallel.
+- **Deterministic inputs, environment-independent identities:** the values that *are* the
+  test (payload strings, boundary values, enum options, expected results) stay concrete and
+  literal. Everything that differs between environments or runs is a parameter — see the next
+  section. Names of created entities include `{{run_id}}` so parallel runs never collide.
 - **Self-contained cases:** each case sets up its own state in Preconditions and restores
   it in Postconditions. No case depends on another's order.
 - **Assertable results:** write each result as an exact condition a script can check (exact
@@ -153,6 +163,42 @@ A later project automates these cases. Therefore:
   stable oracle.
 - **Stable references:** identify elements by a stable, human-readable identifier (field
   label, button text, role/aria) — never pixel position or DOM index.
+
+## Environment-independent test data (critical)
+
+Every case must run unchanged on any environment (a temporary environment, any test server,
+staging), in any project, as any user who has the stated role. A case that only passes on the
+developer's server, with a segment or campaign that already exists there, is not a test case.
+
+**Never write a literal environment value** in Preconditions, Actions or Expected Results: no
+host or URL, no project ID, no user email or user ID, no campaign/segment/application/template
+ID, no device token, no API key. Write a parameter in double braces instead.
+
+| Kind | Examples | Where its value comes from |
+|---|---|---|
+| Environment | `{{dashboard_url}}`, `{{api_url}}`, `{{project_id}}` | The run context: chosen when the case runs (`/qa-execute --env`, the automation config) |
+| Actor | `{{user}}` — always with the role and permissions it needs ("a user with campaign edit rights in `{{project_id}}`") | Any signed-in user who meets the stated role |
+| Created entity | `{{segment_id}}`, `{{campaign_id}}`, `{{app_id}}` | Created by the case itself, in a precondition step: "Create a segment … Record its ID as `{{segment_id}}`." |
+| Run-unique value | `{{run_id}}` | Generated per run, used in names: `XP12767 {{run_id}} segment` |
+
+Rules:
+
+- **Create what you use.** A case never depends on an entity that already exists in some
+  environment. If it needs a segment, a campaign or a user profile, a precondition creates it
+  (through the API where possible) and records its ID as a parameter; a postcondition removes
+  it. The only things assumed to exist are the project and a signed-in user with the stated
+  role — both parameters.
+- **Expected results use parameters too.** "The URL is
+  `{{dashboard_url}}/audiences/segment/overview?id={{segment_id}}&project_id={{project_id}}`",
+  "The response `id` equals `{{app_id}}`". Never "the URL contains id=1811".
+- **No assertions on environment-wide data.** Do not expect "the list has 3 rows" when other
+  data may exist; filter to the entities this case created (by `{{run_id}}` or by ID), or assert
+  a change relative to a value read in an earlier step.
+- **Literal inputs stay literal.** `<script>alert(1)</script>`, a 100-character string, the
+  enum value `android`, an expected status `422` — these define the behaviour and must be
+  concrete.
+- **Illustrative values are labelled.** If an example helps a reader, put it only in the
+  Parameters table's "Example" column, marked as illustrative. A runner must never need it.
 
 ## Output Language — ASD-STE100 Simplified Technical English
 
@@ -189,7 +235,14 @@ as a permutation rather than a distinct mechanism.
 Add one row per Testing Notes test (TN1, TN2, …) as well as per AC. A row whose "Covered by"
 is `[OUT OF SCOPE]` or "Needs dev testing" is fine; an empty one is a gap.
 
-**3. Test cases** — for each case a header and two tables:
+**3. Test parameters** — one table for the whole set:
+
+| Parameter | Kind (Environment / Actor / Created entity / Run-unique) | How to obtain | Example (illustrative only) |
+|---|---|---|---|
+| `{{project_id}}` | Environment | The project chosen for the run | `1` |
+| `{{segment_id}}` | Created entity | TC1 step 1 creates the segment and records its ID | — |
+
+**4. Test cases** — for each case a header and two tables:
 
 **Test Case [N] · [ID]: [Clear, descriptive title starting with a verb, e.g. "Verify …"]**
 
@@ -199,24 +252,24 @@ is `[OUT OF SCOPE]` or "Needs dev testing" is fine; an empty one is a gap.
 | Priority | P1 (must run before sign-off: main behaviour, security, data integrity) / P2 (if time allows) |
 | Type | Positive / Negative / Boundary |
 | Objective | 1–2 sentences. Which ACs/requirements this case covers. |
-| Preconditions | System state, permissions, concrete test data before start. |
-| Postconditions | System/DB state after the run, including cleanup. |
+| Preconditions | Actor and role (`{{user}}` with …), the parameters used, and the setup steps that create every entity the case needs, each recording its ID as a parameter. Concrete input values. |
+| Postconditions | Cleanup of every entity the case created (by its parameter), and any setting restored. |
 
 | # | Action (one atomic step) | Expected Result (specific, observable, assertable) |
 |---|---|---|
 | 1 | … | … |
 
-**4. Effort estimate** — a rough estimate for executing this set manually (in hours or
+**5. Effort estimate** — a rough estimate for executing this set manually (in hours or
 points), with one line of reasoning. Estimate ONLY the in-scope cases.
 
-**5. `[OUT OF SCOPE — engineer decides]`** — bulleted checks that touch the feature but
+**6. `[OUT OF SCOPE — engineer decides]`** — bulleted checks that touch the feature but
 lie beyond the ticket's acceptance criteria, **or** are permutations of a mechanism already
 covered (boundary ladders, per-channel variants, field-by-field repeats of the same
 validation). Give each a one-line reason, and name the ticket that owns it where one exists
 (a follow-up ticket, a sibling story, a QE automation ticket). The engineer decides whether to
 include them.
 
-**6. Needs dev testing** — behaviour no QA tool (UI, API, read-only data checks) can reach, or
+**7. Needs dev testing** — behaviour no QA tool (UI, API, read-only data checks) can reach, or
 that a `test-unit` / `test-integration` label assigns to the developer. One line each with the
 reason, so it is neither tested twice nor logged as a gap.
 

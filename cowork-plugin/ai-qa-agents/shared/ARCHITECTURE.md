@@ -4,13 +4,14 @@
 
 | Stage | Component | Input | Output | Guarantee |
 |---|---|---|---|---|
-| — | `qa-flow` command (Coordinator) | ticket ID, mode, target | orchestration + gates | Never writes to external systems; never commits |
+| — | `qa-flow` command (Coordinator) | ticket ID, mode, target | orchestration + gates | Never writes to Jira, Confluence or Qase itself; never commits |
 | 1 | `requirements-researcher` agent | ticket ID, mode | requirements corpus | Extracts only; marks GAP/CONFLICT; never invents |
 | 2 | `qa-test-architect` agent | requirements corpus | test cases, AC map, estimate, out-of-scope | Automation-ready, STE, sized for a regression suite |
 | — | **Gate 1** — human review | full report | accepted cases | Hard stop before Qase push or any code |
 | 3 | `test-implementer` agent | accepted cases + target key | test code in the target repo, run results | Follows the target repo's conventions; never weakens an assertion |
-| 3.5 | `test-reviewer` agent | the Phase 3 diff + accepted cases | findings: blocking / worth fixing / questions | Reports against the target repo's own checklist; never fixes unasked |
+| 3.5 | `test-reviewer` agent | the Phase 3 diff + accepted cases | findings: blocking / worth fixing / questions | Reports against the target repo's own checklist; never fixes — the coordinator applies `Mechanical: yes` findings under `--fix` |
 | — | **Gate 2** — human review | unstaged diff + findings | committed tests | Hard stop; the human commits |
+| — | `qa-execute` command (main session, `docs/playbooks/qa-execution.md`) | reviewed cases or Testing Notes + test environment | run file with evidence, draft sign-off | Expected results never edited; posts the Jira comment and transitions only after separate explicit approvals |
 
 `prep-testing` remains as a narrower entry point covering stages 1–2 only, for when the
 deliverable is documentation rather than code.
@@ -93,8 +94,9 @@ It also pays for itself outside the pipeline: `/review-tests` runs standalone on
 branch or a colleague's PR, because the checklist it applies belongs to the repo, not to this
 project.
 
-Two guarantees keep it honest. It **reports and does not fix** unless asked, so a judgement
-call reaches the human instead of being quietly resolved. And the coordinator may hand
+Two guarantees keep it honest. It **reports and never fixes**, so a judgement call reaches
+the human instead of being quietly resolved; only under `--fix` does the coordinator apply the
+findings marked `Mechanical: yes`. And the coordinator may hand
 mechanical findings back to the implementer **once** — a second round of findings means the
 human should be looking, not the loop.
 
@@ -164,7 +166,8 @@ work even where the Atlassian MCP server is not approved/authenticated (e.g. hea
 ## Security
 
 - Least privilege: only sources reachable from the ticket are read; Phases 1–2 write
-  nothing; `/push-to-qase` writes only with `--confirm`.
+  nothing; `/push-to-qase` writes only with `--confirm`; `/qa-execute` posts the sign-off
+  comment and makes the Jira transition only after the user approves each one.
 - **No secrets in git.** The real Qase token is injected via `${QASE_API_TOKEN}` from
   `.env` (gitignored). `.mcp.json` contains only the variable reference, never the value.
 - `~/.netrc` and any exported real data (`output/`) are gitignored.
@@ -185,15 +188,15 @@ work repository. Constraints:
 - **Confidentiality.** Real-mode reports in `output/` may quote internal tickets and stay
   gitignored. Generated tests live in the work repo and are never copied back here — the
   public artefact is the pipeline and the demo fixture, never real data.
-- **Phase 3.5 is read-only** (`Read`, `Grep`, `Glob`, `Bash` for git inspection). It cannot
-  edit the code it reviews, so a review can never silently become a rewrite. `--fix` on
-  `/review-tests` is handled by the coordinator, for mechanical findings only.
+- **Phase 3.5 is read-only** (`Read`, `Grep`, `Glob`, `Bash` for git inspection). It is
+  instructed not to edit the code it reviews, so a review can never silently become a
+  rewrite. `--fix` on `/review-tests` is handled by the coordinator, for mechanical findings
+  only.
 
 ## Roadmap
 
 - Regression-coverage analysis for changed areas.
 - A profile-drift check that compares `docs/stacks/` against each target repo on demand,
   rather than only when an agent trips over it.
-- Bug-report drafting from failed runs.
 - Additional target profiles as stacks appear.
 - Optional thin SDK/CLI wrapper once the prompt logic stabilizes.

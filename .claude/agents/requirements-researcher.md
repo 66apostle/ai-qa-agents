@@ -1,7 +1,7 @@
 ---
 name: requirements-researcher
 description: Gathers all context for a ticket (description, acceptance criteria, comments, linked Epic/PRODUCT idea/RFC, Confluence pages, attachments) and returns a single structured requirements corpus. Extracts only — never interprets, rewrites, or invents.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob
 ---
 
 # Requirements Researcher
