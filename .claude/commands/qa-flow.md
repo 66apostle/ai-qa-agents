@@ -139,7 +139,8 @@ Runs only with `--from=implement` (or an explicit instruction to continue past G
 
 1. Read `output/<TICKET-ID>-test-prep.md`. If it does not exist, tell the user to run
    `/qa-flow <TICKET-ID>` first, and stop.
-2. Extract the **Test Cases** section only. Ignore the corpus, the gap list, the
+2. Extract the **Test parameters** table and the **Test Cases** section only (the cases use
+   `{{parameters}}` that the table defines). Ignore the corpus, the gap list, the
    `[OUT OF SCOPE]` block and the "Needs dev testing" list — neither is ever automated by QA.
    In case titles, a trailing `(Qase: <CODE>-<id>)` token, written back by `/push-to-qase`, is not part of the title — strip it before passing the cases on.
 3. If any case carries an unresolved `[ASSUMPTION]`, list those cases and ask whether to

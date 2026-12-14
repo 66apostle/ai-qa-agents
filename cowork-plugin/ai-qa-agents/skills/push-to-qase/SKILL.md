@@ -25,7 +25,7 @@ step after Gate 1. Read `../../shared/cowork-environment.md` first (§1 workspac
 
 1. **Load the report** `<workspace>/output/<ID>-test-prep.md` (highest `.vN` if several; say
    which). If it is not there, check for a chat attachment; otherwise tell the user to run
-   `/prep-testing <ID>` and stop. Parse the **Test Cases** section only: ID (e.g. `12767-01`), priority (P1/P2), title, type,
+   `/prep-testing <ID>` and stop. Parse the **Test parameters** table and the **Test Cases** section only: ID (e.g. `12767-01`), priority (P1/P2), title, type,
    objective, preconditions, postconditions, steps (action + expected result). If a title ends
    with a `(Qase: <CODE>-<id>)` token from an earlier push, take the numeric `<id>` as the
    case's Qase id and strip the token from the title before matching and mapping; this is the
@@ -57,6 +57,9 @@ step after Gate 1. Read `../../shared/cowork-environment.md` first (§1 workspac
 | ticket ID, "prep-testing" | `tags` |
 
    Set `priority` from the case's P1/P2: P1 → high, P2 → medium. No priority → leave unset.
+   Keep `{{parameters}}` exactly as written: never replace them with example values. Put the
+   report's Test parameters rows used by the case at the top of `preconditions`, as a short
+   "Parameters:" list.
 5. **Dry run:** table of title, type, step count, target suite and action (create / update
    `<id>` / skip), plus the exact payload of the first case. End with: "Dry run. Say *confirm*
    to create N and update M cases in Qase project `<CODE>`."

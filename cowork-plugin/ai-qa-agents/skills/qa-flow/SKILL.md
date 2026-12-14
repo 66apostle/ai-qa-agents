@@ -88,7 +88,8 @@ re-read it from disk in later phases.
 
 1. Read `<workspace>/output/<ID>-test-prep.md`. Missing → tell the user to run
    `/qa-flow <ID>` first, and stop. If several versions exist, use the highest `.vN` and say so.
-2. Extract the **Test Cases** section only. Ignore the corpus, gaps, `[OUT OF SCOPE]` and
+2. Extract the **Test parameters** table and the **Test Cases** section only (the cases use
+   `{{parameters}}` the table defines). Ignore the corpus, gaps, `[OUT OF SCOPE]` and
    "Needs dev testing" — neither is ever automated by QA. In case titles, a trailing `(Qase: <CODE>-<id>)` token, written back by `/push-to-qase`, is not part of the title — strip it.
 3. If any case carries an unresolved `[ASSUMPTION]`, list those cases and ask whether to
    include them.

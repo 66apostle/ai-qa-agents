@@ -22,8 +22,8 @@ the application does — a difference is a finding, classified in Step 5.
 
 ## Step 1 — Build the checklist
 
-- **Reviewed report exists** → take its Test Cases with their IDs, priorities, steps and
-  expected results. In titles, a trailing `(Qase: <CODE>-<id>)` token, written back by `/push-to-qase`, is not part of the title — strip it (keep the Qase id in the run file's results table
+- **Reviewed report exists** → take its Test parameters table and its Test Cases with their
+  IDs, priorities, steps and expected results. In titles, a trailing `(Qase: <CODE>-<id>)` token, written back by `/push-to-qase`, is not part of the title — strip it (keep the Qase id in the run file's results table
   if you like, but match and report on the clean title). List `[OUT OF SCOPE]` and **Needs dev testing** items in the run file but
   do not run them. Any unresolved `[ASSUMPTION]` step: ask before running it.
 - **`--quick`, or no report** → build a checklist from the ticket's Requirements and Testing
@@ -65,6 +65,15 @@ For every step, use the lowest level that can do it:
    Kafka UI. Never write to a database.
 4. **Scripts and in-page JavaScript** workarounds.
 
+**Bind the parameters.** Cases use `{{parameters}}` instead of environment values. In the
+plan, fill a **Parameter bindings** table: environment parameters (`{{dashboard_url}}`,
+`{{api_url}}`, `{{project_id}}`) from `--env` and the user's confirmation; `{{user}}` as the
+signed-in user's role (not their email); `{{run_id}}` generated now (e.g. `r` + date-time);
+created-entity parameters left empty until the step that creates them records the value. A
+quick checklist (`--quick`) follows the same rule: turn the IDs, hosts and users in the
+Testing Notes into parameters before running. Never reuse an entity that already exists on the
+environment unless the user approves it in the plan confirmation.
+
 For any step below level 1, write one line saying why the level above cannot do it. A step no
 level can reach moves to **Needs dev testing** with the reason.
 
@@ -104,6 +113,8 @@ Run all P1 cases first, then P2.
   Testing Notes give, confirmed as above. If there is none, mark that part Blocked with the
   reason.
 - Per step, record: the action, the measured value, passed / failed, and the evidence.
+  When a step creates an entity, write its real ID into the Parameter bindings table, so
+  cleanup and the report can refer to it.
 
 ## Step 5 — Verify, then classify
 
@@ -149,7 +160,8 @@ Complete `output/<TICKET-ID>-qa-run-R<N>.md`:
 
 1. Status and one-paragraph summary with counts against the plan ("9 of 10 cases passed;
    12767-06 produced XP-12767-F01").
-2. Environment: server.project, PR, branch, commit SHA, browser, test data created.
+2. Environment: server.project, PR, branch, commit SHA, browser, the final Parameter
+   bindings table, and the test data created.
 3. Results table: ID · title · result · measured values.
 4. ❌ Failed — each finding: severity, steps, actual, expected (with its source), other paths
    tried, baseline behaviour, a question or proposal for the developer.

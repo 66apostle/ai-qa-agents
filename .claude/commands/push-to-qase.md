@@ -43,7 +43,7 @@ Parse `$ARGUMENTS`:
 Read `output/<TICKET-ID>-test-prep.md`. If it does not exist, tell the user to run
 `/prep-testing <TICKET-ID>` and review the output first, then stop.
 
-Parse the **Test Cases** section only. For each case extract: ID (e.g. `12767-01`), priority (P1/P2), title, type
+Parse the **Test parameters** table and the **Test Cases** section only. For each case extract: ID (e.g. `12767-01`), priority (P1/P2), title, type
 (Positive/Negative/Boundary), objective, preconditions, postconditions, and the numbered
 steps (action + expected result). Ignore sections 1, 3, 4, and the out-of-scope list.
 
@@ -90,6 +90,10 @@ Map the parsed fields to `qase_case_upsert` parameters:
 
 Use `steps_type: "classic"`. Set `priority` from the case's P1/P2: P1 → high, P2 → medium.
 If a case has no priority, leave it unset.
+
+Keep `{{parameters}}` exactly as written: never replace them with example values. Put the
+report's Test parameters rows used by the case at the top of `preconditions`, as a short
+"Parameters:" list.
 
 ### Step 4 — Dry-run OR write
 

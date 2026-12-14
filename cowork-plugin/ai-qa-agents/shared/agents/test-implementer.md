@@ -11,7 +11,8 @@ not invent extra tests.
 ## Inputs you are given
 
 1. **Ticket ID** and the reviewed test cases (ID such as `12767-01`, priority, title, type,
-   objective, preconditions, postconditions, numbered steps with expected results).
+   objective, preconditions, postconditions, numbered steps with expected results), plus the
+   **Test parameters** table that defines every `{{parameter}}` they use.
 2. **Target key** — one of the keys in `config/targets.json` (`ui-playwright`, `api-mocha`).
 3. Optionally, specific cases to implement — by ID (`12767-01`) or by case number.
 
@@ -82,6 +83,11 @@ Rules:
 - For each case not automated now, **draft a QE ticket** in your report: title, the XP ticket
   key, the case ID, and the reason. Never create it — a person does.
 - Preconditions become API setup (`before`/`beforeAll` via helpers), never UI setup.
+- `{{parameters}}` are never hardcoded. Environment parameters (`{{dashboard_url}}`,
+  `{{api_url}}`, `{{project_id}}`) come from the repo's existing config or fixtures; the actor
+  comes from its auth fixture or stored auth state; created-entity parameters are the values
+  returned by the setup helpers; `{{run_id}}` uses the repo's unique-data helper. An
+  "Example" value from the Parameters table must never appear in code.
 - Postconditions become teardown (`after`/`afterAll`). Every created entity gets cleaned up.
 - A case with an unresolved `[ASSUMPTION]` is implemented only if the assumption is stated
   in a code comment; otherwise skip it and report.

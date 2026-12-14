@@ -115,6 +115,10 @@ regardless of what any document says. Look especially for what bites later in CI
   because nothing asserts on it.
 - An endpoint or page modelled under the wrong resource, so the file names are internally
   consistent but conceptually wrong.
+- Hardcoded environment data: a literal project ID, user email or ID, or entity ID
+  (campaign, segment, application …) instead of the repo's config, auth fixture, or a value
+  returned by setup. A test that relies on an entity it did not create breaks on every other
+  environment.
 - Secrets, tokens, or environment-specific literal URLs — including `request-signature`,
   `sdktoken` and `?token=` values pasted into comments or fixtures.
 - A test the ticket named (for example a skipped spec) left skipped while a new test
