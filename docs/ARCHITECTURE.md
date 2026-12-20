@@ -4,14 +4,14 @@
 
 | Stage | Component | Input | Output | Guarantee |
 |---|---|---|---|---|
-| — | `qa-flow` command (Coordinator) | ticket ID, mode, target | orchestration + gates | Never writes to Jira, Confluence or Qase itself; never commits |
+| — | `qa-flow` command (Coordinator) | ticket ID, mode, target | orchestration + gates | Writes to Jira only at Gate 2, each on the user's explicit word: the automation label (`test-api` / `test-ui` / `no-automation`) they confirm, a drafted QE ticket they ask for. Never writes to Confluence or Qase itself; never commits |
 | 1 | `requirements-researcher` agent | ticket ID, mode | requirements corpus | Extracts only; marks GAP/CONFLICT; never invents |
 | 2 | `qa-test-architect` agent | requirements corpus | test cases, AC map, estimate, out-of-scope | Automation-ready, STE, sized for a regression suite |
 | — | **Gate 1** — human review | full report | accepted cases | Hard stop before Qase push or any code |
 | 3 | `test-implementer` agent | accepted cases + target key | test code in the target repo, run results | Follows the target repo's conventions; never weakens an assertion |
 | 3.5 | `test-reviewer` agent | the Phase 3 diff + accepted cases | findings: blocking / worth fixing / questions | Reports against the target repo's own checklist; never fixes — the coordinator applies `Mechanical: yes` findings under `--fix` |
 | — | **Gate 2** — human review | unstaged diff + findings | committed tests | Hard stop; the human commits |
-| — | `qa-execute` command (main session, `docs/playbooks/qa-execution.md`) | reviewed cases or Testing Notes + test environment | run file with evidence, draft sign-off | Expected results never edited; posts the Jira comment and transitions only after separate explicit approvals |
+| — | `qa-execute` command (main session, `docs/playbooks/qa-execution.md`) | reviewed cases or Testing Notes + test environment | run file with evidence, draft sign-off | Expected results never edited; never suggests a pass while a P1 case from any round is still blocked or not executed (unless moved to dev testing or explicitly waived); posts the Jira comment and transitions only after separate explicit approvals; creates a drafted bug or QE ticket only when the user explicitly asks for it |
 
 `prep-testing` remains as a narrower entry point covering stages 1–2 only, for when the
 deliverable is documentation rather than code.
@@ -167,7 +167,16 @@ work even where the Atlassian MCP server is not approved/authenticated (e.g. hea
 
 - Least privilege: only sources reachable from the ticket are read; Phases 1–2 write
   nothing; `/push-to-qase` writes only with `--confirm`; `/qa-execute` posts the sign-off
-  comment and makes the Jira transition only after the user approves each one.
+  comment and makes the Jira transition only after the user approves each one. Drafted bug
+  and QE tickets are created only when a person explicitly asks for that ticket, and the
+  automation label is added at the end of `/qa-flow` only after a person confirms it.
+  Nothing else is written to Jira, and nothing to Confluence.
+- **No secret values in artefacts.** Tokens, request signatures, SDK tokens, `?token=` values
+  and other credentials are written as fixed Secret parameters (`{{access_token}}`,
+  `{{request_signature}}`, `{{sdk_token}}`, `{{url_token}}`, …) from the corpus onwards, so
+  the same case runs on every environment and no value reaches a report, Qase or a test file.
+  Using a token at run time is allowed: `/qa-execute` may read one in the signed-in page and
+  fill `{{access_token}}` in a curl command as it runs; it only never writes the value down.
 - **No secrets in git.** The real Qase token is injected via `${QASE_API_TOKEN}` from
   `.env` (gitignored). `.mcp.json` contains only the variable reference, never the value.
 - `~/.netrc` and any exported real data (`output/`) are gitignored.

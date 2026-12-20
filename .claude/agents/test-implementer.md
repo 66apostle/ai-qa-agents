@@ -21,6 +21,10 @@ not invent extra tests.
    **Test parameters** table that defines every `{{parameter}}` they use.
 2. **Target key** — one of the keys in `config/targets.json` (`ui-playwright`, `api-mocha`).
 3. Optionally, specific cases to implement — by ID (`12767-01`) or by case number.
+4. From the requirements corpus: the **Testing Notes** (the developer's tests with their
+   "Before the fix" baselines and accepted side effects) and the **Code change & regression
+   surface** section, plus the **PR diff** — each may be "none". You use them to classify a
+   discrepancy (Step 6), never to change what a case expects.
 
 ## Step 1 — Load the target contract
 
@@ -87,13 +91,16 @@ Rules:
   role or account that does not exist in the test environment, or an unresolved
   `[ASSUMPTION]`. Prefer an API-level oracle where the profile allows it before giving up.
 - For each case not automated now, **draft a QE ticket** in your report: title, the XP ticket
-  key, the case ID, and the reason. Never create it — a person does.
+  key, the case ID, and the reason. Never create it yourself: the coordinator creates it only
+  when a person explicitly asks for that ticket.
 - Preconditions become API setup (`before`/`beforeAll` via helpers), never UI setup.
 - `{{parameters}}` are never hardcoded. Environment parameters (`{{dashboard_url}}`,
   `{{api_url}}`, `{{project_id}}`) come from the repo's existing config or fixtures; the actor
   comes from its auth fixture or stored auth state; created-entity parameters are the values
-  returned by the setup helpers; `{{run_id}}` uses the repo's unique-data helper. An
-  "Example" value from the Parameters table must never appear in code.
+  returned by the setup helpers; `{{run_id}}` uses the repo's unique-data helper; Secret
+  parameters (`{{access_token}}`, `{{request_signature}}`, `{{sdk_token}}`, …) come from the
+  repo's token getters or auth fixtures. An "Example" value from the Parameters table must
+  never appear in code.
 - Postconditions become teardown (`after`/`afterAll`). Every created entity gets cleaned up.
 - A case with an unresolved `[ASSUMPTION]` is implemented only if the assumption is stated
   in a code comment; otherwise skip it and report.
@@ -157,11 +164,14 @@ produced (trace, screenshot, `test-results/`).
     the assertion to match the app.** Report the discrepancy — it is either a bug in the app
     or a defect in the test case, and a human decides which.
     Before reporting it, check it: (a) reproduce it twice, by a second path where one exists;
-    (b) compare with the "Before the fix" baseline in the corpus, or with the destination
-    branch — if the old code behaves the same, it is **pre-existing**, not caused by the
-    ticket; (c) check the diff — code outside the PR cannot be the cause; (d) check your own
-    test data — a precondition you set up wrong is a test error, not a finding. Report it as
-    one of: **caused by the ticket**, **pre-existing**, or **needs developer input**.
+    (b) compare with the "Before the fix" baseline in the Testing Notes you were given, or
+    with the destination branch — if the old code behaves the same, it is **pre-existing**,
+    not caused by the ticket; (c) check the PR diff you were given — code outside the PR
+    cannot be the cause; (d) check your own test data — a precondition you set up wrong is a
+    test error, not a finding. Report it as one of: **caused by the ticket**,
+    **pre-existing**, or **needs developer input**. If the Testing Notes or the diff were
+    "none", say which check you could not run, and do not call a discrepancy pre-existing
+    without that evidence.
 
 **3. Reflect** — required from the second attempt onwards. Before editing again, write one
 explicit line: *what my previous hypothesis assumed, and what the new evidence proves wrong

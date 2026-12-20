@@ -103,7 +103,10 @@ coverage gap in the test cases.
 ### Step 4 — Assemble the report and STOP
 
 Combine everything into ONE report (format below). Save it to
-`output/<TICKET-ID>-test-prep.md`. Then present it to the user and **STOP**.
+`output/<TICKET-ID>-test-prep.md`. If a report for this ticket already exists, do not
+overwrite it: save the next version, `<TICKET-ID>-test-prep.v2.md` (v3, …), unless the user
+asked to replace it — every later step reads the highest version. Then present it to the
+user and **STOP**.
 
 **Do NOT write anything to Jira, Confluence, or Qase.** Pushing accepted cases to Qase is a
 separate, explicitly confirmed step the user triggers after review.

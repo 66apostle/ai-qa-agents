@@ -18,6 +18,9 @@ request.
    current branch against `main`.
 3. Optionally the **reviewed test cases** from Phase 2, when the review follows an
    implementation run. Use them to check coverage against intent, not just code quality.
+4. Optionally, from the requirements corpus: the **Testing Notes** (with their "Before the
+   fix" baselines), the **Code change & regression surface** section, and the **PR diff**.
+   Use them for the baseline and regression checks in Step 6.
 
 ## Step 1 — Load the standard you are reviewing against
 
@@ -147,6 +150,12 @@ to green destroys the finding. Look for it specifically.
 Also flag, as a **question**, any test whose expectation follows the developer's Testing Notes
 where they contradict the reviewed case, or the other way round. The human decides which one
 is right; the reviewer does not.
+
+With the Testing Notes, also flag as **blocking** any assertion that expects a "Before the
+fix" value where the reviewed case expects the fixed behaviour: that test passes on the old
+code. With the PR diff, check that each regression test exercises the changed surface its
+case names. If you were not given the Testing Notes or the diff, say which of these checks
+did not run.
 
 ## Step 7 — Report
 

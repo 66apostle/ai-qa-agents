@@ -74,22 +74,31 @@ you cannot read is a **GAP**, never a guess.
 - Existing Qase cases: `qql_search` with `entity = "case" and project = "XP" and title ~ "<KEY>"`.
 - Pass the profile itself to the researcher phase along with the raw context.
 
-**Target inference on Nova tickets:** labels decide first — `test-api` → `api-mocha`,
-`test-ui` → `ui-playwright`. `no-automation`, or only `test-unit` / `test-integration`, means
-nothing to implement in Phase 3; say so at Gate 1.
+**Labels on Nova tickets:** `test-api`, `test-ui` and `no-automation` do not pick the target
+or skip Phase 3. They are outputs, suggested at the end of `/qa-flow` (Gate 2) and added only
+after the user confirms. Only `test-unit` / `test-integration` is read as input: that
+behaviour goes to Needs dev testing, and if nothing is left for QA automation, say so at
+Gate 1.
 
 If no Atlassian tools exist in the session, use `SearchMcpRegistry` + `SuggestConnectors` for
 Atlassian and stop until it is connected.
 
-The Atlassian connector is **read-only for this pipeline**, with one exception: at the end
-of `/qa-execute`, after the user explicitly approves, post the sign-off comment and make the
-approved transition (§9). Never edit a ticket's fields and never create a Confluence page.
+The Atlassian connector is **read-only for this pipeline**, with these exceptions, each only
+on the user's explicit request or approval of that specific action:
+- at the end of `/qa-execute`, post the sign-off comment and make the approved transition (§9);
+- create a drafted bug or QE ticket (`createJiraIssue`) when the user asks for that ticket;
+- at the end of `/qa-flow` (Gate 2), add the automation label the user confirms
+  (`editJiraIssue`, sending the ticket's existing labels plus the new one).
+
+Never edit any other field, never post any other comment, and never create a Confluence page.
 
 ## 4. Qase
 
-Use the **Qase Test Management** connector (`qase_project_context`, `qase_case_upsert`,
-`qase_get`). Load via ToolSearch ("qase"). Writes happen only through the push-to-qase skill
-with explicit confirmation.
+Use the **Qase Test Management** connector (`qase_project_context`, `qql_search`, `qase_get`,
+`qase_case_bulk_create` / `qase_case_create` to add cases, `qase_case_update` to change one by
+`id`; there is no upsert tool). Load via ToolSearch ("qase"); if a name here is not listed,
+find it with `qase_discover_tools` and say which tool you used. Writes happen only through
+the push-to-qase skill with explicit confirmation.
 
 ## 5. Delegation
 
@@ -147,11 +156,15 @@ asks.
   credentials.
 - **API calls:** run them from inside the signed-in dashboard tab with the browser's
   JavaScript tool (`fetch(xp.restUrl + …, {headers: {Authorization: 'Bearer ' + xp.accessToken}})`).
-  The token stays in the page; never return it in tool output. Return only status codes and
-  the fields you need.
+  Return the status codes and the fields you need.
+- **Tokens for testing are permitted.** Use the browser freely: in-page JavaScript, storage,
+  cookies, network requests and the console are all open to the run. You may return a token
+  from the page (e.g. `xp.accessToken`) when a test needs it outside the page, such as to fill
+  `{{access_token}}` in a curl command at run time. Never write its value into the run file,
+  report, comment, Qase or a test file (playbook Step 3).
 - **curl** from `device_bash` only when the Testing Notes give a curl command and the test
-  server is reachable from there; secrets come from the user, never hard-coded, and are
-  redacted in the run file.
+  server is reachable from there; Secret parameters are filled at run time from the page or
+  the user, never hard-coded into a file, and written as their parameters in the run file.
 - **Read-only data checks:** the ClickHouse connector (`run_select_query`) if present. SELECT
   only.
 - **Run files** go to `<workspace>/output/<ID>-qa-run-R<N>.md`, written with `device_bash`.
@@ -159,5 +172,6 @@ asks.
   `addOrEditJiraIssueComment` for the sign-off (markdown; older connector versions name it
   `addCommentToJiraIssue` — use whichever is listed), `transitionJiraIssue` for the status
   (load via ToolSearch; get the transition id from the issue's available transitions first).
-  Post exactly the text the user approved. Draft bug/QE tickets are never created without a
-  separate approval.
+  Post exactly the text the user approved. Draft bug/QE tickets are created
+  (`createJiraIssue`) only when the user explicitly asks for that ticket; approving the
+  comment or the transition does not cover it.

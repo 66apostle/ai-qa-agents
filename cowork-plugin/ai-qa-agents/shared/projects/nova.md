@@ -65,15 +65,21 @@ A source that cannot be read is a **GAP**, never a guess.
 
 | Label | Meaning for the pipeline |
 |---|---|
-| `test-api` | QA-owned API automation → target `api-mocha` |
-| `test-ui` | QA-owned UI automation → target `ui-playwright` |
+| `test-api` | **Output, applied at the end of `/qa-flow`** (Gate 2): the ticket's cases got API automation in `api-mocha`. Never an input — it does not pick the target. |
+| `test-ui` | **Output, applied at the end of `/qa-flow`** (Gate 2): the ticket's cases got UI automation in `ui-playwright`. Never an input. |
 | `test-unit`, `test-integration` | Developer owns coverage → **Needs dev testing**, not QA automation |
-| `no-automation` | Manual checks only — no Phase 3 |
+| `no-automation` | **Output, applied at the end of `/qa-flow`** (Gate 2): Phase 3 found that none of the ticket's cases can be automated. Never an input — it does not skip Phase 3. |
 | `qa-selectors` | The UI needs `data-qa` attributes from dev → list as a follow-up |
 | `security`, `bug-regression`, `hotfix` | Priority signals — security behaviour is P1 |
 
+The automation label comes last. At Gate 2 the pipeline suggests the one label that fits:
+`test-api` / `test-ui` when at least one case now has an automated test in that target,
+`no-automation` when no case in the report can be automated, otherwise none. It adds the
+label only after the user confirms it, keeping every label the ticket already has.
+
 Automation that cannot be written now goes to a **QE ticket** linked to the XP ticket; the
-Epic is not closed until it is done. The pipeline drafts the QE ticket; a person creates it.
+Epic is not closed until it is done. The pipeline drafts the QE ticket and creates it only
+when a person explicitly asks for it.
 
 ## Workflow
 
@@ -95,8 +101,17 @@ it may post the sign-off comment and make the suggested transition, each only af
 explicitly approves that specific action. Every other phase only says which transition
 applies.
 
+**All Jira writes**, each only on a person's explicit request or approval of that specific
+action: the sign-off comment and the transition (above); a drafted bug or QE ticket, created
+only when a person asks for it; the automation label at the end of `/qa-flow` (Labels).
+Nothing else: no field edits, no other comments. Questions for the developer stay drafts for
+the user to post.
+
 **Retest** — scope depends on the fix: the failed flow only, the full checklist, or extra
 regression around the impacted area. When the impact is unclear, development confirms it.
+The pipeline also carries every Blocked or Not executed case into the retest, and a P1 case
+blocks the sign-off until it runs, moves to dev testing with the developer's agreement, or
+the user waives it (playbook Steps 1 and 7).
 
 ## Environments
 
@@ -106,8 +121,13 @@ regression around the impacted area. When the impact is unclear, development con
 - Always record server and project, written as `test13.project1`.
 - REST calls use `xp.restUrl` and `xp.accessToken` read from the dashboard console, as the
   Testing Notes usually describe. A person signs in; never type credentials.
-- **Redact** access tokens, `request-signature` values, `sdktoken` values and `?token=` query
-  strings from anything written into a report, comment or test file.
+- **Never write a secret value** into a corpus, report, test case, Qase case, run file,
+  comment or test file. Write its standard Secret parameter instead, the same name on every
+  environment: `{{access_token}}` (a bearer token or the value of `xp.accessToken`),
+  `{{request_signature}}`, `{{sdk_token}}`, `{{url_token}}` (a `?token=` value), and a
+  snake_case name such as `{{api_key}}` or `{{password}}` for any other credential.
+  Using a token at run time is allowed: `/qa-execute` may read it in the page and fill
+  `{{access_token}}` in a curl command as it runs. Writing the value down is not.
 
 ## QA sign-off comment (team format)
 

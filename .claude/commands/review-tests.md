@@ -24,11 +24,15 @@ The review reports findings. It does not change code unless you pass `--fix`.
 Parse `$ARGUMENTS`:
 
 - **`--target=<key>`** — a key from `config/targets.json`. If omitted, infer it: a ticket ID
-  resolves through `output/<TICKET-ID>-test-prep.md`; otherwise detect which target repo has
+  resolves through the ticket's latest report (below); otherwise detect which target repo has
   uncommitted changes, and if both do, ask.
 - **`TICKET-ID`** (optional) — loads the reviewed cases (titles without any trailing
-  `(Qase: <CODE>-<id>)` token) from `output/<TICKET-ID>-test-prep.md` so the review can check coverage against intent, not just
-  code quality. Pass it whenever the code came out of this pipeline.
+  `(Qase: <CODE>-<id>)` token) from the ticket's latest report — `output/<TICKET-ID>-test-prep.md`,
+  or the highest `<TICKET-ID>-test-prep.vN.md` (v2, v3, …) when versions exist; say which file
+  you read — so the review can check coverage against intent, not just code quality. It also
+  loads the same context `/qa-flow` gives the reviewer: the corpus's Testing Notes and Code
+  change & regression surface sections, and the PR diff. Pass it whenever the code came out
+  of this pipeline or belongs to a ticket.
 - **`--base=<branch>`** — base for the diff. Default `main`. Ignored when the working tree has
   uncommitted changes, which are reviewed directly.
 - **`--files=<a,b>`** — review exactly these files instead of a diff.
@@ -42,12 +46,24 @@ Parse `$ARGUMENTS`:
 2. Determine the scope: uncommitted changes in the target repo if there are any, otherwise
    `git diff <base>...HEAD`. If the scope is empty, say so and stop — do not go looking for
    something to review.
-3. Delegate to the **test-reviewer** agent with: the target key, the scope (explicit file
-   list), and — when a ticket ID was given — the **Test Cases** section from
-   `output/<TICKET-ID>-test-prep.md` verbatim.
-4. Receive the report and present it as it came back, grouped by the checklist's sections. Do
-   not re-summarise it into something softer; a blocking finding stays blocking.
-5. If `--fix` was passed, apply only the mechanical fixes the agent marked as such, then re-run
+3. When a ticket ID was given, collect the review context (the same as `/qa-flow` Phase 3,
+   steps 1–3):
+   - from the latest report, verbatim: the **Test Cases** section (Qase tokens stripped from
+     titles), and from the corpus the **Testing Notes** (with "Before the fix" baselines and
+     accepted side effects) and **Code change & regression surface** sections;
+   - the **PR diff** (real mode) for the PR named in the Code change section:
+     `getBitbucketRepoPullRequestDiff` through the Atlassian MCP `discover` → `executeRead`,
+     read-only. On a large diff keep the file list plus the hunks for files the cases or
+     Testing Notes touch. Demo mode, no PR, or an unreadable diff → "none", and say why.
+
+   Without a ticket ID (or with no report for it), all of these are "none".
+4. Delegate to the **test-reviewer** agent with: the target key, the scope (explicit file
+   list), and the context from step 3 — Test Cases, Testing Notes, Code change section and PR
+   diff, each verbatim or "none". Subagents cannot fetch the diff themselves.
+5. Receive the report and present it as it came back, grouped by the checklist's sections. Do
+   not re-summarise it into something softer; a blocking finding stays blocking. If the
+   baseline checks did not run because the context was "none", say so.
+6. If `--fix` was passed, apply only the mechanical fixes the agent marked as such, then re-run
    the target's `lintFix`, `formatFix`, `typeCheck` (where it exists) and `runSpec` to confirm
    the fixes changed nothing behavioural. Report what you changed and what you deliberately
    left alone.

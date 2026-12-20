@@ -22,15 +22,24 @@ separate from `/prep-testing` so that nothing reaches Qase without a person appr
 - **`[ASSUMPTION]`-flagged cases:** list them separately and ask the user whether to
   include them before writing.
 - **No deletes, no overwrites of unrelated cases, no duplicates.** Only create new cases, or
-  update a case when the report line already carries a Qase case `id` (a `(Qase: <CODE>-<id>)`
-  title token, Step 1) or Qase already holds a case with the same title (Step 2b).
+  update a case when the report line already carries a Qase case `id` for the target project
+  (a `(Qase: <CODE>-<id>)` title token whose `<CODE>` is the target project, Step 1) or Qase
+  already holds a case with the same title (Step 2b) — and only after that case passes the
+  Step 2b ownership check. An update never moves a case to another suite.
+- **No secrets reach Qase.** Tokens, signatures, keys and passwords stay Secret parameters
+  (`{{access_token}}`, `{{request_signature}}`, `{{sdk_token}}`, `{{url_token}}`, …; project
+  profile). Before the dry run, check every mapped field for a literal secret: a bearer token,
+  a `request-signature`, `sdktoken` or `?token=` value, an API key or password, a JWT
+  (`eyJ…`). Replace each with its parameter in the payload, list the replacements in the dry
+  run, and tell the user the report itself still holds the value.
 - **Demo tickets are dry-run only.** If the ticket is `DEMO-*`, treat the run as a dry run
   even with `--confirm`, unless the user explicitly insists on writing.
 
 ## Arguments
 
 Parse `$ARGUMENTS`:
-- **`<TICKET-ID>`** (required) — locates `output/<TICKET-ID>-test-prep.md`. If empty, ask.
+- **`<TICKET-ID>`** (required) — locates the latest report for the ticket (Step 1). If empty,
+  ask.
 - **`--confirm`** — actually write to Qase. Without it, dry-run only.
 - **`--suite=<id>`** — target Qase suite ID (optional).
 - **`--code=<PROJECT>`** — Qase project code. If omitted, read it from
@@ -38,19 +47,31 @@ Parse `$ARGUMENTS`:
 
 ## Steps
 
+Qase tools (`qase` server in `.mcp.json`, `@qase/mcp-server`): `qase_project_context`,
+`qql_search`, `qase_get`, `qase_case_bulk_create` / `qase_case_create` (new cases; they take
+no `id`) and `qase_case_update` (an existing case, by `code` and `id`). There is no upsert
+tool: creating and updating are separate calls.
+
 ### Step 1 — Load the reviewed report
 
-Read `output/<TICKET-ID>-test-prep.md`. If it does not exist, tell the user to run
-`/prep-testing <TICKET-ID>` and review the output first, then stop.
+Read the latest version of the report: `output/<TICKET-ID>-test-prep.md`, or, when
+`<TICKET-ID>-test-prep.v2.md` (v3, …) exist, the one with the highest N. Say which file you
+read. If none exists, tell the user to run `/prep-testing <TICKET-ID>` and review the output
+first, then stop.
 
 Parse the **Test parameters** table and the **Test Cases** section only. For each case extract: ID (e.g. `12767-01`), priority (P1/P2), title, type
 (Positive/Negative/Boundary), objective, preconditions, postconditions, and the numbered
 steps (action + expected result). Ignore sections 1, 3, 4, and the out-of-scope list.
 
 If a case title ends with a `(Qase: <CODE>-<id>)` token (written back by an earlier push),
-take the numeric `<id>` as the case's Qase id and strip the token from the title before
-matching and mapping. That id is the "report line already carries a Qase case `id`" case
-used in Step 2b, and is passed as `id` to `qase_case_upsert` so the case is updated.
+strip it from the title before matching and mapping, and compare its `<CODE>` with the
+project code resolved in Step 2:
+- **Same code** → the numeric `<id>` is the case's Qase id: the "report line already carries
+  a Qase case `id`" case in Step 2b. That case is updated with `qase_case_update`, after the
+  Step 2b ownership check.
+- **Different code** → the token points at a case in another project. Ignore its id for this
+  push, match the case by title only (Step 2b), and say so in the dry run. Keep the token as
+  it is; do not write a second token for this project.
 
 ### Step 2 — Confirm the Qase target
 
@@ -65,27 +86,38 @@ If the project or suite cannot be resolved, stop and report — do not create an
 Call `qase_qql_search` (named `qql_search` in some Qase server versions, e.g. the Cowork
 connector; use whichever is listed) with `entity = "case" and project = "<CODE>" and title ~ "<TICKET-ID>"`.
 Match each report case on its full Qase title, `<TICKET-ID> - <title>`:
-- the report line carries a Qase id (Step 1) → **update** that case;
+- the report line carries a Qase id for this project (Step 1) → **update** that case;
 - exactly one case has that title → **update** it if any field differs, otherwise **skip**;
 - several cases have that title → **skip**, and list them for the user;
 - no match → **create**.
 
+**Ownership check.** Before any **update**, read the case with `qase_get`
+(`entity: "case"`, `code: "<CODE>"`, `id`) and confirm it is this ticket's case:
+- it exists in project `<CODE>`;
+- its title starts with `<TICKET-ID> - `;
+- if `--suite` was given, its `suite_id` is that suite.
+
+If a check fails, do not update the case and do not create a replacement: mark it **skip**
+with the reason and list it for the user. They can re-run with the right `--suite`, or remove
+the token from the report to push the case as new.
+
 ### Step 3 — Map each case to a Qase case
 
-Map the parsed fields to `qase_case_upsert` parameters:
+Map the parsed fields to Qase case fields. New cases are created with `qase_case_bulk_create`
+(or `qase_case_create`); existing ones are changed with `qase_case_update` (Step 4).
 
-| Report field | qase_case_upsert param |
+| Report field | Qase field |
 |---|---|
 | title | `title`, prefixed `<TICKET-ID> - ` (team convention, e.g. `XP-13058 - Verify …`) unless already prefixed; `(Qase: …)` token stripped |
-| Qase id (from the `(Qase: <CODE>-<id>)` token, or the Step 2b title match) | `id` (omit when creating) |
+| Qase id (from a `(Qase: <CODE>-<id>)` token for this project, or the Step 2b title match) | `id` — `qase_case_update` only; never sent on create |
 | project code | `code` |
-| suite (from `--suite`) | `suite_id` |
+| suite (from `--suite`) | `suite_id` — on create only; never sent on update, so an update never moves a case |
 | type (Positive→ treat as functional; keep label if it maps) | `type` |
 | case ID + objective | prepend to `description` (e.g. `12767-01 — <objective>`), then the Jira link |
 | preconditions | `preconditions` |
 | postconditions | `postconditions` |
 | numbered steps | `steps` (classic): each `{action, expected_result}` |
-| — | `automation`: "is-not-automated" (these are manual, pre-automation) |
+| — | `automation`: `"0"` (Manual — these are manual, pre-automation cases) |
 | ticket ID + "prep-testing" | `tags` |
 
 Use `steps_type: "classic"`. Set `priority` from the case's P1/P2: P1 → high, P2 → medium.
@@ -98,16 +130,21 @@ report's Test parameters rows used by the case at the top of `preconditions`, as
 ### Step 4 — Dry-run OR write
 
 **Without `--confirm` (default):** print a table of every case — title, type, step count,
-target suite, and the action (create / update `<id>` / skip). Print the exact
-`qase_case_upsert` payload for the first case as a sample. Then tell the user: "Dry run.
-Re-run with `--confirm` to create N and update M cases in Qase project `<CODE>`." Write
-nothing.
+target suite, and the action (create / update `<id>` / skip, with the reason for a skip).
+Print the exact payload for the first case as a sample: its `qase_case_bulk_create` item for
+a create, or its `qase_case_update` arguments for an update. List any secret replaced in the
+payload (Safety rules). Then tell the user: "Dry run. Re-run with `--confirm` to create N and
+update M cases in Qase project `<CODE>`." Write nothing.
 
-**With `--confirm`:** create or update the cases one at a time via `qase_case_upsert`. After
-each, capture the returned case ID. After each successful create (or a title match that had
-no id in the report), write the ID back into the report next to the case title, as
-`(Qase: <CODE>-<id>)`, so a re-run updates instead of duplicating. If any call fails, stop,
-report which cases already got created or updated (with their IDs), and do not retry blindly.
+**With `--confirm`:** create all new cases in one `qase_case_bulk_create` call (up to 100 per
+call; split larger sets; `qase_case_create` when there is only one). The batch is validated
+as a whole, so an invalid item creates nothing; the IDs come back in the order submitted.
+Then update the existing cases one at a time with `qase_case_update` (`code`, `id` and the
+mapped fields). After each successful create (or update of a title match that had no token
+in the report), write the ID back into the report next to the case title, as
+`(Qase: <CODE>-<id>)`, so a re-run updates instead of duplicating. Leave a title alone if it
+already carries a token for another project (Step 1). If any call fails, stop, report which
+cases already got created or updated (with their IDs), and do not retry blindly.
 
 ### Step 5 — Report
 
