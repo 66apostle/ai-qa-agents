@@ -132,9 +132,11 @@ itself stays unchanged.
 - **Gaps as a first-class output.** Contradictions and missing docs are reported, not
   silently resolved — often the most valuable result, because they surface before code is
   written.
-- **Human-in-the-loop.** The pipeline writes to Qase only through `/push-to-qase --confirm`
-  and to Jira only through the approved `/qa-execute` sign-off (comment and transition). It
-  never writes to Confluence and never commits code. A person reviews at both gates first.
+- **Human-in-the-loop.** The pipeline writes to Qase only through `/push-to-qase --confirm`.
+  It writes to Jira only on a person's explicit word for each action: the approved
+  `/qa-execute` sign-off (comment and transition), a drafted bug or QE ticket the person asks
+  it to create, and the automation label confirmed at the end of `/qa-flow`. It never writes
+  to Confluence and never commits code. A person reviews at both gates first.
 - **Automation-ready output.** Cases use atomic steps, explicit test data, assertable
   results, and ASD-STE100 Simplified Technical English, so they convert cleanly into
   automated tests.
@@ -274,7 +276,9 @@ with the bundled skills as fallback) and works the same way, stopping at Gate 1:
 
 ### After Gate 1 — Qase, and the tests
 
-Review `output/TS-1234-test-prep.md` and cut anything you do not want. Then, independently:
+Review `output/TS-1234-test-prep.md` and cut anything you do not want. A re-run does not
+overwrite a report unless you ask it to: it saves `TS-1234-test-prep.v2.md` (v3, …), and every later step reads
+the highest version. Then, independently:
 
 **Push the accepted cases to Qase** — dry-run by default, writes only with `--confirm`:
 
@@ -296,8 +300,10 @@ The implementer reads the target repo's conventions, studies the neighbouring co
 the page objects / specs / helpers / data, runs the suite, and fixes what it broke. Phase 3.5
 then reviews the diff against that repo's own review checklist. It stops at **Gate 2** with an
 unstaged diff and a report: files touched, what it reused, case→test mapping, run results,
-cases it could not automate, any place the app contradicts a reviewed case, and the review
-findings split into blocking / worth fixing / questions. Committing is your call.
+cases it could not automate (with drafted QE tickets), any place the app contradicts a
+reviewed case, the review findings split into blocking / worth fixing / questions, and the
+automation label that fits the ticket (`test-api`, `test-ui` or `no-automation`). Committing
+is your call; the label is added and a QE ticket created only when you say so.
 
 To review code that did not come out of this pipeline — something you wrote by hand, or a
 colleague's branch — run the reviewer on its own:
@@ -325,7 +331,7 @@ That closes the loop **Jira → test docs → test run → Qase → automated te
 
 ## Using it in Claude Cowork (desktop app)
 
-**Plugin version:** 0.4.0 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
+**Plugin version:** 0.5.0 — see the changelog in `cowork-plugin/ai-qa-agents/README.md`.
 
 The same pipeline is packaged as a **Cowork plugin** in `cowork-plugin/`, so you can run it
 from the Claude desktop app without Claude Code, a terminal, `.env` or `~/.netrc`. It uses the
@@ -354,7 +360,7 @@ writes it into this README and the plugin's README, and add a line to the plugin
 | Need | Why | How |
 |---|---|---|
 | This folder connected | Reports go to `output/`; `config/sources.json` and `config/targets.json` are read from here | Approve the folder prompt on first run (it shows on your Mac) |
-| Atlassian connector | Reads Jira, Confluence and Bitbucket (PR and diff); read-only except the approved sign-off comment and transition at the end of `/qa-execute` | Cowork → Connectors → Atlassian |
+| Atlassian connector | Reads Jira, Confluence and Bitbucket (PR and diff); read-only except what you explicitly approve: the sign-off comment and transition at the end of `/qa-execute`, bug and QE tickets you ask it to create, and the automation label at the end of `/qa-flow` | Cowork → Connectors → Atlassian |
 | Qase connector | `/push-to-qase` and existing-case lookups | Cowork → Connectors → Qase |
 | A browser | `/qa-execute` and `/find-selectors`; you sign in to the dashboard yourself | Built-in browser or Claude in Chrome |
 | Test repo folders | Phase 3 / review — writes and runs tests there | Approve the folder prompt when asked |
@@ -409,8 +415,14 @@ XP, board 24):
   traced to a case, an out-of-scope item, or a "Needs dev testing" item.
 - The coordinator also reads sibling tickets' QA sign-offs, linked QE tickets, the Bitbucket
   PR and its diff (to scope regression), and existing Qase cases.
-- Labels pick the target: `test-api` → `api-mocha`, `test-ui` → `ui-playwright`;
-  `test-unit` / `test-integration` / `no-automation` mean no QA automation.
+- `test-unit` / `test-integration` labels mark developer-owned coverage ("Needs dev testing").
+  `test-api`, `test-ui` and `no-automation` are outputs, not inputs: at the end of `/qa-flow`
+  the pipeline suggests the one that fits — `test-api` / `test-ui` when the ticket got an
+  automated test, `no-automation` when none of its cases can be automated — and adds it only
+  after you confirm.
+- Secrets never reach a report, a case or Qase: tokens, request signatures and SDK tokens
+  are written as `{{access_token}}`, `{{request_signature}}`, `{{sdk_token}}` and so on, the
+  same names on every environment.
 - Cases carry an ID (`12767-01`) and a priority (P1/P2); `/push-to-qase` titles them
   `XP-12767 - Verify …` and maps P1/P2 to Qase priority.
 - Discrepancies are classified before they are reported: caused by the ticket, pre-existing
@@ -445,8 +457,9 @@ behavior the pipeline is designed to demonstrate.
 Working proof of concept, exercised end to end on both a synthetic ticket and a real one.
 See `docs/ARCHITECTURE.md` for design notes and `docs/stacks/` for the target profiles.
 
-Current: Claude Code commands plus the Cowork plugin **0.4.0**, with the Team Nova project
-profile and `/qa-execute` (bug tickets are drafted from failed runs, created only on approval).
+Current: Claude Code commands plus the Cowork plugin **0.5.0**, with the Team Nova project
+profile and `/qa-execute` (bug and QE tickets are drafted, and created in Jira only when you
+explicitly ask).
 
 Roadmap: regression-coverage analysis for changed areas beyond the PR diff; profiles for other
 teams; a thin SDK/CLI wrapper once the prompt logic stabilises.

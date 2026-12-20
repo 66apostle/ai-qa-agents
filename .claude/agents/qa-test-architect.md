@@ -48,7 +48,8 @@ XP tickets, see the project profile):
   the fix" values are the baseline that shows the case fails on the old code. But the IDs,
   hosts, projects and users the developer happened to use (`test13`, `project_id 1`,
   `id=1811`, a named login) are their environment, not the test: replace every one of them
-  with a parameter (see "Environment-independent test data").
+  with a parameter (see "Environment-independent test data"). Their tokens, signatures and
+  keys are never test data: each stays a Secret parameter (`{{access_token}}`, …).
 - **Accepted side effects** go to `[OUT OF SCOPE]` with the reason quoted, so nobody logs them
   as failures.
 - **Respect the coverage owner.** Behaviour labelled `test-unit` / `test-integration`, or that
@@ -142,8 +143,10 @@ Correct the draft if any check fails:
   and every entity the case uses is created by the case.
 - No literal host, URL, project ID, user, or entity ID appears in any Precondition, Action or
   Expected Result — each is a `{{parameter}}` defined in the Parameters table.
-- Every parameter a case uses is either from the run context (environment, actor) or created
-  and recorded in an earlier step of the same case.
+- Every parameter a case uses is either from the run context (environment, actor, secret) or
+  created and recorded in an earlier step of the same case.
+- No secret value appears anywhere in the output: every token, request signature, SDK token,
+  `?token=` value, API key or password is a Secret parameter, and its Example cell is `—`.
 - No expected result depends on data the case did not create (row counts, "latest" items).
 - Each case is independent and can run in isolation and in parallel.
 - Out-of-scope checks are in the `[OUT OF SCOPE]` list, not in the main cases.
@@ -178,7 +181,8 @@ developer's server, with a segment or campaign that already exists there, is not
 
 **Never write a literal environment value** in Preconditions, Actions or Expected Results: no
 host or URL, no project ID, no user email or user ID, no campaign/segment/application/template
-ID, no device token, no API key. Write a parameter in double braces instead.
+ID, no device token, no API key, no access token, request signature, SDK token, `?token=`
+value or password. Write a parameter in double braces instead.
 
 | Kind | Examples | Where its value comes from |
 |---|---|---|
@@ -186,6 +190,7 @@ ID, no device token, no API key. Write a parameter in double braces instead.
 | Actor | `{{user}}` — always with the role and permissions it needs ("a user with campaign edit rights in `{{project_id}}`") | Any signed-in user who meets the stated role |
 | Created entity | `{{segment_id}}`, `{{campaign_id}}`, `{{app_id}}` | Created by the case itself, in a precondition step: "Create a segment … Record its ID as `{{segment_id}}`." |
 | Run-unique value | `{{run_id}}` | Generated per run, used in names: `XP12767 {{run_id}} segment` |
+| Secret | `{{access_token}}`, `{{request_signature}}`, `{{sdk_token}}`, `{{url_token}}` (`?token=`), `{{api_key}}`, `{{password}}` | The run context at run time: the signed-in page, the automation repo's token getters, or the user. Never written down |
 
 Rules:
 
@@ -194,6 +199,13 @@ Rules:
   (through the API where possible) and records its ID as a parameter; a postcondition removes
   it. The only things assumed to exist are the project and a signed-in user with the stated
   role — both parameters.
+- **Created-entity parameters belong to their case.** Two cases that each create a segment
+  both write `{{segment_id}}`, and each means its own segment. Within one case, give each
+  created entity its own name (`{{source_segment_id}}`, `{{target_segment_id}}`).
+- **Secrets are parameters with fixed names.** Use the names in the table above (the same
+  ones the corpus uses), on every environment. Keep the key and replace the value:
+  `Authorization: Bearer {{access_token}}`, `?sdktoken={{sdk_token}}`. A secret never gets an
+  Example value.
 - **Expected results use parameters too.** "The URL is
   `{{dashboard_url}}/audiences/segment/overview?id={{segment_id}}&project_id={{project_id}}`",
   "The response `id` equals `{{app_id}}`". Never "the URL contains id=1811".
@@ -243,10 +255,11 @@ is `[OUT OF SCOPE]` or "Needs dev testing" is fine; an empty one is a gap.
 
 **3. Test parameters** — one table for the whole set:
 
-| Parameter | Kind (Environment / Actor / Created entity / Run-unique) | How to obtain | Example (illustrative only) |
+| Parameter | Kind (Environment / Actor / Created entity / Run-unique / Secret) | How to obtain | Example (illustrative only) |
 |---|---|---|---|
 | `{{project_id}}` | Environment | The project chosen for the run | `1` |
-| `{{segment_id}}` | Created entity | TC1 step 1 creates the segment and records its ID | — |
+| `{{segment_id}}` | Created entity | Created by each case that uses it (TC1 step 1, TC3 step 1); each case has its own value | — |
+| `{{access_token}}` | Secret | Read in the signed-in dashboard at run time; never written down | — |
 
 **4. Test cases** — for each case a header and two tables:
 

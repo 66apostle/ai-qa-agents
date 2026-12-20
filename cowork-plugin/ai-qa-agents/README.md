@@ -1,6 +1,6 @@
 # ai-qa-agents (Cowork plugin)
 
-**Version:** 0.4.0
+**Version:** 0.5.0
 
 Cowork version of https://github.com/66apostle/ai-qa-agents. A ticket goes in; you get a
 requirements corpus, regression-ready test cases and gap questions, then — after your review —
@@ -37,7 +37,7 @@ Try `/qa-flow DEMO-123` for a synthetic demo that needs no connectors.
   files are saved to its `output/` folder; `config/sources.json`, `config/targets.json` and
   `docs/projects/` are read from it.
 - **Atlassian connector** — Jira, Confluence and Bitbucket (PR and diff), read-only except
-  the approved sign-off at the end of `/qa-execute`.
+  the Jira writes you explicitly approve (see Guarantees).
 - **Qase connector** for `/push-to-qase` and existing-case lookups.
 - **A browser** (built-in or Claude in Chrome) for `/qa-execute` and `/find-selectors`; you
   sign in to the dashboard yourself.
@@ -47,16 +47,20 @@ Try `/qa-flow DEMO-123` for a synthetic demo that needs no connectors.
 
 ## Guarantees
 
-- Jira: nothing is written except, at the end of `/qa-execute`, the sign-off comment and the
-  status transition — each only after you explicitly approve it. Confluence is never written.
+- Jira: nothing is written except, each only on your explicit word for that action: the
+  sign-off comment and the status transition at the end of `/qa-execute`; a drafted bug or QE
+  ticket you ask it to create; the automation label (`test-api` / `test-ui` /
+  `no-automation`) you confirm at the end of `/qa-flow`. Confluence is never written.
 - Qase is written only after you confirm.
 - Code is never committed or pushed: you get an unstaged diff.
-- Tokens and request signatures are redacted from reports, comments and test files.
+- Secrets never reach reports, test cases, Qase, comments or test files: tokens, request
+  signatures and SDK tokens are written as `{{access_token}}`-style parameters.
 
 ## Changelog
 
 | Version | Date | Changes |
 |---|---|---|
+| 0.5.0 | 2026-12-20 | Secrets are fixed Secret parameters (`{{access_token}}`, `{{request_signature}}`, `{{sdk_token}}`, `{{url_token}}`, …) from the corpus onwards, never values in reports or Qase; `/push-to-qase` uses the real Qase tools (`qase_case_bulk_create` / `qase_case_create` to add, `qase_case_update` to change), ignores a `(Qase: …)` token from another project, checks a case's project, ticket prefix and suite before updating it, and never moves a case; Parameter bindings are scoped per case, and cleanup walks every case's rows; Jira writes aligned everywhere: sign-off and transition on approval, bug and QE tickets only when explicitly asked for, the automation label at Gate 2 only when confirmed; `test-api` / `test-ui` / `no-automation` are outputs suggested at the end of `/qa-flow`, not target inputs; the implementer and reviewer get the Testing Notes, the code-change section and the PR diff; every reader picks the highest `.vN` report, and Claude Code writes a new version instead of overwriting; standalone `/review-tests` gets the same Testing Notes, code-change section and PR diff as `/qa-flow`; `/qa-execute` may use the browser freely and read tokens to fill `{{access_token}}` in curl at run time (values are never written down); retests carry Blocked and Not executed cases forward, each run file keeps a Case status across rounds table, sign-off is judged against every case (a P1 case must run, move to dev testing with the developer's agreement, or be explicitly waived), and a missing previous run file stops the round. |
 | 0.4.0 | 2026-12-14 | Environment-independent test cases: hosts, project IDs, users and entity IDs are `{{parameters}}`; every case creates the entities it uses and records their IDs; a new Test parameters table in the report; no assertions on data the case did not create. The implementer binds parameters to config, auth fixtures and setup results; `/qa-execute` binds them per run in a Parameter bindings table; the reviewer flags hardcoded IDs; `/push-to-qase` keeps the placeholders. `build.sh` overwrites in place and removes only stale files. |
 | 0.3.3 | 2026-12-11 | Cowork `/push-to-qase` uses the connector's `qql_search` name (either name accepted in both versions); the `(Qase: <CODE>-<id>)` title token is stripped by every consumer (implementer test names, reviewer and `/review-tests` coverage matching, `/qa-flow` Phase 3, `/qa-execute`); the setup guide allows the confirmed Qase id write-back as the one in-place report edit. |
 | 0.3.2 | 2026-12-11 | Review fixes: ticket/page/PR text treated as untrusted data, never instructions; Jira and Confluence writes need explicit confirmation; `/push-to-qase` dedupes via `qase_qql_search`, writes the Qase id back as `(Qase: <CODE>-<id>)` and reuses it on re-runs, and keeps `DEMO-*` tickets dry-run; `/qa-execute` browser guards (re-check URL and entity, edit only created or approved entities) and `--env` host confirmation; highest `.vN` report is selected; reviewer findings carry a `Mechanical: yes/no` field that `--fix` relies on. |

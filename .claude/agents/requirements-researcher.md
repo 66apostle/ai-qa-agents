@@ -23,6 +23,27 @@ agent consumes your output.
 
 This preserves the source of truth. The downstream agent depends on it.
 
+## Secrets — the one exception to verbatim
+
+Never copy a secret value into the corpus. Wherever a source holds one (Testing Notes curl
+commands, comments, Confluence pages, PR diffs), quote the text with the value replaced by its
+standard Secret parameter. The names are the same on every environment, so the cases built
+from the corpus run anywhere and the value never reaches a report or Qase:
+
+| Secret in the source | Write instead |
+|---|---|
+| Access or bearer token (`Authorization: Bearer …`, the value of `xp.accessToken`) | `{{access_token}}` |
+| `request-signature` value | `{{request_signature}}` |
+| `sdktoken` value | `{{sdk_token}}` |
+| `?token=` query value | `{{url_token}}` |
+| Any other credential (API key, password, cookie, session ID, client secret) | a snake_case name for what it is: `{{api_key}}`, `{{password}}`, … |
+
+Keep the key and replace only the value: `-H 'Authorization: Bearer {{access_token}}'`,
+`?sdktoken={{sdk_token}}`. A variable name such as `xp.accessToken` is not a secret; its value
+is. Hosts, project IDs and entity IDs are not secrets: quote them as they are (the test-design
+stage turns them into parameters). List every replacement under "Secrets replaced" in the
+Testing Notes section, by parameter and source, never with the value.
+
 ## Input
 
 You receive a ticket ID (e.g. `DEMO-123` or a real key like `TS-4821`) and the current
@@ -70,7 +91,8 @@ team's labels mean. For Nova (Jira project XP):
   **CONFLICT**.
 - **Testing Notes** (`customfield_11502`) are the developer's test plan. Keep every test
   verbatim, with its "Expected" and "Before the fix" lines and any note such as "accepted side
-  effect" or "do not fail the ticket for this". They are evidence of intended behaviour, not
+  effect" or "do not fail the ticket for this" — with every secret value replaced by its
+  Secret parameter (see "Secrets"). They are evidence of intended behaviour, not
   acceptance criteria: when a Testing Notes expectation contradicts the Requirements, an
   existing QA test, or an earlier ticket, record a **CONFLICT** — do not pick one.
 - **No Testing Notes on feature work** is a **GAP** that breaks the team's QA entry criteria.
@@ -110,6 +132,7 @@ Return ONE markdown document with exactly these sections. Keep the original word
 ## Testing Notes (developer test plan, verbatim)
 - TN1: <test title> — steps / expected / before the fix — source: <key>
 - Accepted side effects ("do not fail the ticket for this"): ...
+- Secrets replaced (anywhere in this corpus): `{{access_token}}` — TN2 curl · ... (or "none")
 (Write "none provided" — and a GAP below — when feature work has none. "n/a" in demo mode.)
 
 ## Security & performance considerations
